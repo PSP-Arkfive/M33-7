@@ -1,0 +1,5 @@
+.vscode/
+FLASH0/
+*.o
+*.bin
+*.elf
