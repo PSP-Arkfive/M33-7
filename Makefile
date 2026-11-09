@@ -49,6 +49,12 @@ _satelite:
 	cp satelite/satelite.prx FLASH0/vsh/module/m33_satelite.prx
 	make -C satelite clean
 
+_rebootex:
+	make -C rebootex clean
+	make -C rebootex
+	cp rebootex/rebootex.h systemctrl/
+	make -C rebootex clean
+
 _systemctrl:
 	make -C systemctrl clean
 	make -C systemctrl

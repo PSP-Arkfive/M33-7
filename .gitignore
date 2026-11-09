@@ -2,4 +2,9 @@
 FLASH0/
 *.o
 *.bin
+*.bin.gz
 *.elf
+
+# Specific files
+rebootex/rebootex.h
+systemctrl/rebootex.h
