@@ -24,7 +24,7 @@ $(TARGET): main.elf
 	$(STRIP) -s $<
 	$(OBJCOPY) -O binary $< $(patsubst %.gz,%,$(TARGET))
 	$(PYTHON) $(CFWSDK)/build-tools/gz/gz.py $(patsubst %.gz,%,$(TARGET)) $@
-	bin2c $@ rebootex.h rebootex
+	bin2c $@ rebootex.h g_rebootex
 	@echo GET $@
 
 clean:

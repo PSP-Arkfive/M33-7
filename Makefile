@@ -55,7 +55,7 @@ _rebootex:
 	cp rebootex/rebootex.h systemctrl/
 	make -C rebootex clean
 
-_systemctrl:
+_systemctrl: _rebootex
 	make -C systemctrl clean
 	make -C systemctrl
 	cp systemctrl/systemctrl.prx FLASH0/kd/m33_systemctrl.prx

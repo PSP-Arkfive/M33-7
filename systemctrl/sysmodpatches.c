@@ -22,6 +22,8 @@
 #include <isofs_driver.h>
 #include "systemctrl.h"
 #include "systemctrl_se.h"
+#include "rebootex.h"
+
 
 SEConfig config;
 int bootfile;
@@ -153,10 +155,6 @@ void sctrlHENSetRebootexOverride(const u8 *rebootex)
 
 int (* reboot_decompress)(u8 *dest, u32 destSize, const u8 *src, void *unk, void *unk2);
 
-extern u8 g_rebootex;
-extern u8 rebootex_02g;
-extern u8 rebootex_03g;
-
 int LoadRebootex(u8 *dest, u32 destSize, const u8 *src, void *unk, void *unk2)
 {
 	u8 *output = (u8 *)0x88fb0000;
@@ -180,9 +178,9 @@ int LoadRebootex(u8 *dest, u32 destSize, const u8 *src, void *unk, void *unk2)
 	u8 *rebootex;
 	switch(sceKernelGetModel())
 	{
-		case 0: rebootex = &g_rebootex; break;
-		case 1: rebootex = &rebootex_02g; break;
-		case 2: rebootex = &rebootex_03g; break;
+		case 0: rebootex = g_rebootex; break;
+		case 1: rebootex = g_rebootex; break;
+		case 2: rebootex = g_rebootex; break;
 	}
 
 	sceKernelGzipDecompress((void *)0x88fc0000, 0x4000, rebootex_override ? rebootex_override : rebootex, 0);
