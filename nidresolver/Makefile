@@ -1,5 +1,5 @@
 TARGET = nidresolver
-OBJS = main.o
+OBJS = main.o imports.o
 
 INCDIR = ../include
 CFLAGS = -Os -G0 -Wall -fshort-wchar -fno-pic -mno-check-zero-division
