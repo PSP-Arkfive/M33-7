@@ -6,3 +6,4 @@
 /kd/m33_systemctrl.prx,dist/flash0/kd/m33_systemctrl.prx
 /kd/m33_vshctrl.prx,dist/flash0/kd/m33_vshctrl.prx
 /kd/m33_satelite.prx,dist/flash0/vsh/module/m33_satelite.prx
+/kd/m33_recovery.prx,dist/flash0/vsh/module/m33_recovery.prx

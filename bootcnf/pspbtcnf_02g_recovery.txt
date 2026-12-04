@@ -53,4 +53,4 @@ $/kd/usbstorboot.prx V
 $/kd/usbdevice.prx V
 $/kd/lflash_fatfmt.prx V
 $%/kd/usersystemlib.prx VGUPD
-$%%/vsh/module/recovery.prx V
+$%%/vsh/module/m33_recovery.prx V

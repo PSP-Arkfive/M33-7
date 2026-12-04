@@ -8,7 +8,7 @@ BUILDTOOLS = $(CFWSDK)/build-tools
 
 FLASH0 ?= ./build/flash0
 
-all: _prep _galaxy _idcanager _march33 _nidresolver _march33 _popcorn _satelite _systemctrl _vshctrl _pkg
+all: _prep _galaxy _idcanager _march33 _nidresolver _march33 _popcorn _satelite _systemctrl _vshctrl _recovery _pkg
 
 _pkg:
 	$(PY) $(BUILDTOOLS)/pack/pack.py -p dist/FLASH500.M33 flash0.txt -s
@@ -70,6 +70,9 @@ _vshctrl:
 	make -C vshctrl
 	cp vshctrl/vshctrl.prx dist/flash0/kd/m33_vshctrl.prx
 	make -C vshctrl clean
+
+_recovery:
+	cp recovery.prx dist/flash0/vsh/module/m33_recovery.prx
 
 clean:
 	rm -rf dist/flash0
