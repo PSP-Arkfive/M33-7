@@ -1,9 +1,8 @@
 /kd/galaxy.prx,dist/flash0/kd/galaxy.prx
 /kd/idcanager.prx,dist/flash0/kd/idcanager.prx
 /kd/march33.prx,dist/flash0/kd/march33.prx
-/kd/nidresolver.prx,dist/flash0/kd/nidresolver.prx
 /kd/popcorn.prx,dist/flash0/kd/popcorn.prx
 /kd/systemctrl.prx,dist/flash0/kd/systemctrl.prx
 /kd/vshctrl.prx,dist/flash0/kd/vshctrl.prx
-/kd/satelite.prx,dist/flash0/vsh/module/satelite.prx
-/kd/recovery.prx,dist/flash0/vsh/module/recovery.prx
+/vsh/module/satelite.prx,dist/flash0/vsh/module/satelite.prx
+/vsh/module/recovery.prx,dist/flash0/vsh/module/recovery.prx

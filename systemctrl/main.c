@@ -904,6 +904,7 @@ void PatchInterruptMgr()
 
 int module_start(SceSize args, void *argp)
 {
+	SetupNidResolver();
 	PatchLoadCore();
 	PatchModuleMgr();
 

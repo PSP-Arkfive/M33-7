@@ -25,7 +25,7 @@ void PatchSyscall(u32 funcaddr, void *newfunc);
 void UndoSuperNoPlainModuleCheckPatch();
 void PatchMesgLed();
 int  PatchInit(int (* module_bootstart)(SceSize, BootInfo *), BootInfo *);
-
+void SetupNidResolver();
 
 
 #endif
