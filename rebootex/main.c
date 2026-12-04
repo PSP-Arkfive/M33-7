@@ -14,7 +14,7 @@ BootLoadExConfig bleconf = {
 		.use_dc = 1,
         .use_fatms371 = 1,
     },
-    .UnpackBootConfig = &UnpackBootConfigM33PSP,
+    .UnpackBootConfig = &UnpackBootConfigM33,
 };
 
 // Entry Point
