@@ -29,7 +29,7 @@ static const char *top_menu_list[TMENU_MAX] =
 static const char *item_str[TMENU_MAX];
 static int item_fcolor[TMENU_MAX];
 
-static SEConfig *config;
+static SEConfigM33 *config;
 static int nvideoisos, *selected;
 
 static char freq_buf_vsh[3+3+2];
@@ -105,7 +105,7 @@ static int GetBusIndex(int bus)
 	return 0;
 }
 
-int menu_setup(SEConfig *conf, VideoIso *isos, int nisos, int *sel)
+int menu_setup(SEConfigM33 *conf, VideoIso *isos, int nisos, int *sel)
 {
 	int i;
 

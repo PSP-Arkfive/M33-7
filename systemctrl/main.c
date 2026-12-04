@@ -13,9 +13,8 @@
 #include "sysmodpatches.h"
 #include "malloc.h"
 #include "umd9660_driver.h"
-#include "systemctrl.h"
-#include "systemctrl_se.h"
-#include "systemctrl_internal.h"
+#include <systemctrl.h>
+#include <systemctrl_se.h>
 
 PSP_MODULE_INFO("SystemControl", 0x3007, 2, 1);
 const int module_sdk_version = 0x5000010;
@@ -646,7 +645,7 @@ int KDecryptPatched(u32 *buf, int size, int *retSize, int m)
 
 	if (kdec_handler)
 	{
-		if (kdec_handler(buf, size, retSize, m) >= 0)
+		if (kdec_handler((u8 *)buf, size, (u32 *)retSize, m) >= 0)
 			return 0;
 	}
 
@@ -686,7 +685,7 @@ int MDecryptPatched(u32 *tag, u8 *keys, u32 code, u32 *buf, int size, int *retSi
 
 	if (mdec_handler)
 	{
-		if (mdec_handler(tag, keys, code, buf, size, retSize, m, unk0, unk1, unk2, unk3, unk4) >= 0)
+		if (mdec_handler(tag, keys, code, (void *)buf, size, (u32 *)retSize, m, unk0, unk1, unk2, (void *)unk3, (void *)unk4) >= 0)
 			return 0;
 	}
 
@@ -916,7 +915,7 @@ int module_start(SceSize args, void *argp)
 	// Register primary stmod_handler
 	sctrlHENSetStartModuleHandler(OnModuleStart);
 
-	SetUmdFile((char *)0x88fb0000);
+	sctrlSESetUmdFile((char *)0x88fb0000);
 	SetConfig((SEConfig *)0x88fb0050);
 	sctrlSESetBootConfFileIndex(*(int *)0x88fb00c0);
 

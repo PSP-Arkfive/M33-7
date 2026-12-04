@@ -17,7 +17,7 @@
 #define MAKE_DUMMY_FUNCTION0(a) _sw(0x03e00008, a); _sw(0x00001021, a+4);
 #define MAKE_DUMMY_FUNCTION1(a) _sw(0x03e00008, a); _sw(0x24020001, a+4);
 
-extern SEConfig config;
+extern SEConfigM33 config;
 extern u8 videoiso_mounted;
 
 void ClearCaches();

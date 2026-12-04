@@ -5,8 +5,6 @@
 
 u32 FindPowerFunction(u32 nid);
 void SetConfig(SEConfig *newconfig);
-void SetBootFile(int n);
-SEConfig *GetConfig();
 void PatchUmdMan(u32 text_addr);
 void PatchUmdCache(u32 text_addr);
 void PatchInitLoadExecAndMediaSync(u32 text_addr);

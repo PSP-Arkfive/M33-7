@@ -8,9 +8,9 @@
 #include <pspsdk.h>
 #include <pspkernel.h>
 #include <pspthreadman_kernel.h>
+#include <pspintrman_kernel.h>
 #include <psperror.h>
 #include <pspsysmem_kernel.h>
-#include <intrmgr_kernel.h>
 
 #include <string.h>
 #include <oe_malloc.h>
@@ -130,7 +130,7 @@ char *sctrlSEGetUmdFile()
 	return umdfile;
 }
 
-void sctrlSESetUmdFile(char *file)
+void sctrlSESetUmdFile(const char *file)
 {
 	strncpy(umdfile, file, sizeof(umdfile)-1);
 	sceIoClose(umdfd);

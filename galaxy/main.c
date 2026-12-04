@@ -6,6 +6,7 @@
 #include <pspumd.h>
 #include <systemctrl.h>
 #include <systemctrl_se.h>
+#include <systemctrl_m33.h>
 #include <umd9660_driver.h>
 #include <psperror.h>
 #include <pspsysmem_kernel.h>
@@ -114,7 +115,7 @@ int OpenIso()
 
 int OpenUmdImage()
 {
-	umdfile = GetUmdFile();
+	umdfile = sctrlSEGetUmdFile();
 
 	//Kprintf("Open umd image.\n");
 
@@ -300,7 +301,7 @@ int module_start(SceSize args, void *argp)
 
 	while (1)
 	{
-		SceUID fd = sceIoOpen(GetUmdFile(), PSP_O_RDONLY, 0);
+		SceUID fd = sceIoOpen(sctrlSEGetUmdFile(), PSP_O_RDONLY, 0);
 		if (fd >= 0)
 		{
 			sceIoClose(fd);

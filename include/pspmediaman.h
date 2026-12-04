@@ -20,7 +20,7 @@
 #define SCE_UMD_FMT_CLEAN			0x00080	/* CLEANNING */
 
 
-typedef struct SceUmdDiscInfo 
+typedef struct SceUmdDiscInfo
 {
 	unsigned int uiSize;
 	unsigned int uiMediaType;

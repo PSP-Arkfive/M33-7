@@ -11,9 +11,9 @@ int sctrlSEGetConfigEx(SEConfig *config, int size)
 {
 	int k1 = pspSdkSetK1(0);
 	int read;
-	
+
 	SceUID fd;
-	
+
 	memset(config, 0, size);
 	fd = sceIoOpen("flash1:/config.se", PSP_O_RDONLY, 0);
 
@@ -33,7 +33,7 @@ int sctrlSEGetConfigEx(SEConfig *config, int size)
 int sctrlSESetConfigEx(SEConfig *config, int size)
 {
 	int k1 = pspSdkSetK1(0);
-		
+
 	SceUID fd = sceIoOpen("flash1:/config.se", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
 
 	if (fd < 0)
@@ -42,7 +42,7 @@ int sctrlSESetConfigEx(SEConfig *config, int size)
 		return -1;
 	}
 
-	config->magic = CONFIG_MAGIC;
+	((SEConfigM33 *)config)->magic = CONFIG_MAGIC;
 
 	if (sceIoWrite(fd, config, size) < size)
 	{
@@ -58,11 +58,11 @@ int sctrlSESetConfigEx(SEConfig *config, int size)
 
 int sctrlSEGetConfig(SEConfig *config)
 {
-	return sctrlSEGetConfigEx(config, sizeof(SEConfig));
+	return sctrlSEGetConfigEx(config, sizeof(SEConfigM33));
 }
 
 int sctrlSESetConfig(SEConfig *config)
 {
-	return sctrlSESetConfigEx(config, sizeof(SEConfig));
+	return sctrlSESetConfigEx(config, sizeof(SEConfigM33));
 }
 

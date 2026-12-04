@@ -835,7 +835,7 @@ int InitUmd9660()
 {
 	int res;
 
-	umdfile = GetUmdFile();
+	umdfile = sctrlSEGetUmdFile();
 	res = sceIoAddDrv(&umd_driver);
 
 	if (res < 0)

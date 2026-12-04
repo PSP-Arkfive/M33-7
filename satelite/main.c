@@ -13,6 +13,8 @@
 PSP_MODULE_INFO("VshCtrlSatelite", 0, 1, 0);
 const int module_sdk_version = 0x03080110;
 
+int menu_setup(SEConfigM33 *conf, VideoIso *isos, int nisos, int *sel);
+
 #define ALL_ALLOW    (PSP_CTRL_UP|PSP_CTRL_RIGHT|PSP_CTRL_DOWN|PSP_CTRL_LEFT)
 #define ALL_BUTTON   (PSP_CTRL_TRIANGLE|PSP_CTRL_CIRCLE|PSP_CTRL_CROSS|PSP_CTRL_SQUARE)
 #define ALL_TRIGGER  (PSP_CTRL_LTRIGGER|PSP_CTRL_RTRIGGER)
@@ -26,7 +28,7 @@ static u32 cur_buttons = 0;
 static u32 button_on  = 0;
 static int menu_mode=0;
 
-static SEConfig config;
+static SEConfigM33 config;
 
 static char videoiso_sel[128];
 static VideoIso *videoisos;
@@ -38,7 +40,7 @@ static int inited = 0;
 extern char buf[192];
 extern int configchanged;
 
-int menu_setup(SEConfig *conf, VideoIso *isos, int nisos, int *sel);
+int menu_setup(SEConfigM33 *conf, VideoIso *isos, int nisos, int *sel);
 int menu_ctrl(u32 buttons,u32 button_on);
 int menu_draw(void);
 
@@ -146,7 +148,7 @@ int vshmenu_thread(SceSize args, void *argp)
 	sceKernelChangeThreadPriority(0, 8);
 	//sceKernelChangeThreadPriority(0, 24);
 
-	sctrlSEGetConfig(&config);
+	sctrlSEGetConfig((SEConfig *)&config);
 	vctrlVSHRegisterVshMenu(CtrlHooked);
 
 	while(1)
@@ -172,7 +174,7 @@ int vshmenu_thread(SceSize args, void *argp)
 	}
 
 	if (configchanged)
-		sctrlSESetConfig(&config);
+		sctrlSESetConfig((SEConfig *)&config);
 
 	if (stopit == 2)
 	{
@@ -194,7 +196,7 @@ int vshmenu_thread(SceSize args, void *argp)
 		disctype = videoisos[selected].disctype;
 	}
 
-	vctrlVSHExitVSHMenu(&config, p, disctype);
+	vctrlVSHExitVSHMenu((SEConfig *)&config, p, disctype);
 	return sceKernelExitDeleteThread(0);
 }
 

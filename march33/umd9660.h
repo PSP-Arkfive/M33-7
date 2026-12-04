@@ -13,7 +13,6 @@ typedef struct UmdFD
 } UmdFD;
 
 #define GetUmdFile sctrlSEGetUmdFile
-void SetUmdFile(char *file);
 int  OpenIso();
 int  ReadUmdFileRetry(void *buf, int size, int fpointer);
 int  Umd9660ReadSectors(int lba, int nsectors, void *buf);

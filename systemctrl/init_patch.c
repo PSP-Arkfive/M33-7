@@ -2,8 +2,7 @@
 #include <pspkernel.h>
 #include <systemctrl.h>
 #include <systemctrl_se.h>
-#include <systemctrl_internal.h>
-
+#include <systemctrl_m33.h>
 
 #include <stdio.h>
 #include <string.h>
@@ -12,7 +11,7 @@
 #include <main.h>
 
 static int plugindone = 0;
-extern SEConfig config;
+extern SEConfigM33 config;
 InitControl initcontrol;
 SceUID evflag;
 int ms_status;

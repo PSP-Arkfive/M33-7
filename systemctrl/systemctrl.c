@@ -151,7 +151,7 @@ int sctrlSEMountUmdFromFile(char *file, int noumd, int isofs)
 {
 	int k1 = pspSdkSetK1(0);
 
-	SetUmdFile(file);
+	sctrlSESetUmdFile(file);
 
 	if (!noumd && !isofs)
 	{
@@ -186,7 +186,7 @@ int sctrlSEMountUmdFromFile(char *file, int noumd, int isofs)
 	return 0;
 }
 
-SceIoDeviceTable *sctrlHENFindDriver(char *drvname)
+SceIoDeviceTable *sctrlHENFindDriver(const char *drvname)
 {
 	int k1 = pspSdkSetK1(0);
 	SceModule *mod = sceKernelFindModuleByName("sceIOFileManager");

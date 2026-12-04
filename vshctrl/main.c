@@ -1,3 +1,7 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
 #include <pspsdk.h>
 #include <pspkernel.h>
 #include <pspsysmem_kernel.h>
@@ -10,18 +14,17 @@
 #include <pspusbstor.h>
 #include <psppower.h>
 #include <pspsyscon.h>
+#include <pspusbdevice.h>
+
 #include <umd9660_driver.h>
 #include <isofs_driver.h>
 #include <virtualpbpmgr.h>
 #include <systemctrl.h>
 #include <systemctrl_se.h>
+#include <systemctrl_m33.h>
 #include <oe_malloc.h>
-#include <pspusbdevice.h>
-#include "main.h"
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
+#include "main.h"
 
 PSP_MODULE_INFO("VshControl", 0x1007, 1, 3);
 
@@ -29,7 +32,7 @@ PSP_MODULE_INFO("VshControl", 0x1007, 1, 3);
 #define BOOT_BIN	"disc0:/PSP_GAME/SYSDIR/BOOT.BIN"
 #define PROGRAM	"ms0:/PSP/GAME/BOOT/EBOOT.PBP"
 
-SEConfig config;
+SEConfigM33 config;
 int (* vshmenu_ctrl)(SceCtrlData *pad_data, int count);
 static SceUID satelite = -1, usbdev = -1;
 static SceKernelLMOption lmoption;
@@ -53,7 +56,7 @@ int LoadExecVSHCommonPatched(int apitype, char *file, struct SceKernelLoadExecVS
 {
 	int k1 = pspSdkSetK1(0);
 
-	SetUmdFile("");
+	sctrlSESetUmdFile("");
 
 	int index = GetIsoIndex(file);
 
@@ -71,7 +74,7 @@ int LoadExecVSHCommonPatched(int apitype, char *file, struct SceKernelLoadExecVS
 		}
 
 		param->argp = file;
-		SetUmdFile(virtualpbp_getfilename(index));
+		sctrlSESetUmdFile(virtualpbp_getfilename(index));
 
 		if (config.umdmode == MODE_MARCH33)
 		{
@@ -171,7 +174,7 @@ int sceCtrlReadBufferPositivePatched(SceCtrlData *pad_data, int count)
 
 					if (videoiso_mounted)
 					{
-						argp = GetUmdFile();
+						argp = sctrlSEGetUmdFile();
 						args = strlen(argp)+1;
 					}
 					else
@@ -222,8 +225,8 @@ int vctrlVSHExitVSHMenu(SEConfig *conf, char *videoiso, int disctype)
 	int oldspeed = config.vshcpuspeed;
 
 	vshmenu_ctrl = NULL;
-	memcpy(&config, conf, sizeof(SEConfig));
-	sctrlSESetConfig(&config);
+	memcpy(&config, conf, sizeof(SEConfigM33));
+	sctrlSESetConfig((SEConfig *)&config);
 
 	if (set)
 	{
@@ -252,7 +255,7 @@ int vctrlVSHExitVSHMenu(SEConfig *conf, char *videoiso, int disctype)
 		}
 		else
 		{
-			if (strcmp(GetUmdFile(), videoiso) == 0)
+			if (strcmp(sctrlSEGetUmdFile(), videoiso) == 0)
 			{
 				pspSdkSetK1(k1);
 				return 0;
@@ -351,7 +354,7 @@ int sceUsbStopPatched(const char* driverName, int size, void *args)
 		if (return_iso && config.usbdevice == 5)
 		{
 			sctrlSESetDiscOut(1);
-			sctrlSEMountUmdFromFile(GetUmdFile(), 0, 0);
+			sctrlSEMountUmdFromFile(sctrlSEGetUmdFile(), 0, 0);
 			videoiso_mounted = 1;
 			return_iso = 0;
 		}
@@ -397,7 +400,7 @@ void PatchVshMain(u32 text_addr)
 		MAKE_CALL(mod->text_addr + 0x724, sceIoDevctlPatched);
 	}
 
-	if (config.useversiontxt)
+	if (config.versiontxt)
 	{
 		getVersion = (void*)FindProc("sceMesgLed", "sceResmgr", 0x9DC14891);
 		PatchSyscall((u32)getVersion, GetVersionHook);
@@ -574,7 +577,7 @@ int module_start(SceSize args, void *argp)
 
 	PatchSyscall(FindProc("sceRTC_Service", "sceRtc", 0xE7C27D1B), sceRtcGetCurrentClockLocalTimePatched);
 
-	sctrlSEGetConfig(&config);
+	sctrlSEGetConfig((SEConfig *)&config);
 
 	if (config.vshcpuspeed != 0)
 		firsttick = sceKernelGetSystemTimeLow();

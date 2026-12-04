@@ -16,16 +16,17 @@
 #include <string.h>
 #include <oe_malloc.h>
 
-#include "sysmodpatches.h"
-#include "main.h"
 #include <umd9660_driver.h>
 #include <isofs_driver.h>
-#include "systemctrl.h"
-#include "systemctrl_se.h"
+#include <systemctrl.h>
+#include <systemctrl_se.h>
+
+#include "sysmodpatches.h"
+#include "main.h"
 #include "rebootex.h"
 
 
-SEConfig config;
+SEConfigM33 config;
 int bootfile;
 int dummy[0x1C/4];
 int testingtool;
@@ -33,7 +34,9 @@ int ram2, ram8;
 
 void SetConfig(SEConfig *newconfig)
 {
-	memcpy(&config, newconfig, sizeof(SEConfig));
+	if (IS_M33_SECONFIG(newconfig)) {
+		memcpy(&config, newconfig, sizeof(SEConfigM33));
+	}
 }
 
 void sctrlSESetBootConfFileIndex(int n)
@@ -148,9 +151,11 @@ void PatchUmdMan(u32 text_addr)
 //////////////////////////////////////////////////////////////
 
 const u8 *rebootex_override = 0;
-void sctrlHENSetRebootexOverride(const u8 *rebootex)
+u32 rebootex_override_size = 0;
+void sctrlHENSetRebootexOverride(void *rebootex, u32 size)
 {
 	rebootex_override = rebootex;
+	rebootex_override_size = size;
 }
 
 int (* reboot_decompress)(u8 *dest, u32 destSize, const u8 *src, void *unk, void *unk2);
@@ -163,13 +168,13 @@ int LoadRebootex(u8 *dest, u32 destSize, const u8 *src, void *unk, void *unk2)
 		output[i] = 0;
 	}
 
-	char *theiso = GetUmdFile();
+	char *theiso = sctrlSEGetUmdFile();
 	if (theiso)
 	{
 		strcpy((void *)0x88fb0000, theiso);
 	}
 
-	memcpy((void *)0x88fb0050, &config, sizeof(SEConfig));
+	memcpy((void *)0x88fb0050, &config, sizeof(SEConfigM33));
 	_sw(bootfile, 0x88fb00c0);
 	_sw(testingtool, 0x88fb00cc);
 	_sw(ram2, 0x88fb00c4);
@@ -289,7 +294,7 @@ void PatchInitLoadExecAndMediaSync(u32 text_addr)
 
 		else if (strstr(filename, "disc") == filename)
 		{
-			char *theiso = GetUmdFile();
+			char *theiso = sctrlSEGetUmdFile();
 
 			if (theiso)
 			{
@@ -330,7 +335,7 @@ void PatchInitLoadExecAndMediaSync(u32 text_addr)
 
 	if (clear)
 	{
-		SetUmdFile("");
+		sctrlSESetUmdFile("");
 		bootfile = 0;
 	}
 
@@ -430,7 +435,7 @@ u32 FindUmdUserFunction(u32 nid)
 
 void PatchIsofsDriver(u32 text_addr)
 {
-	char *iso = GetUmdFile();
+	char *iso = sctrlSEGetUmdFile();
 
 	if (iso)
 	{
@@ -580,13 +585,13 @@ void OnImposeLoad(u32 text_addr)
 
 	if (mod)
 	{
-		sctrlSEGetConfig(&config);
+		sctrlSEGetConfig((SEConfig *)&config);
 		PatchChkreg();
 	}
 
 	if (sceKernelInitKeyConfig() == PSP_INIT_KEYCONFIG_GAME)
 	{
-		char *theiso = GetUmdFile();
+		char *theiso = sctrlSEGetUmdFile();
 
 		if (theiso)
 		{
