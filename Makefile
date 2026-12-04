@@ -8,7 +8,7 @@ BUILDTOOLS = $(CFWSDK)/build-tools
 
 FLASH0 ?= ./build/flash0
 
-all: _prep _galaxy _idcanager _march33 _popcorn _satelite _systemctrl _vshctrl _recovery _pkg
+all: _prep _btcnf _galaxy _idcanager _march33 _popcorn _satelite _systemctrl _vshctrl _recovery _pkg
 
 _pkg:
 	$(PY) $(BUILDTOOLS)/pack/pack.py -p dist/FLASH500.M33 flash0.txt -s
@@ -16,6 +16,21 @@ _pkg:
 _prep:
 	mkdir -p dist/flash0/kd/
 	mkdir -p dist/flash0/vsh/module
+
+_btcnf:
+	$(PY) $(BUILDTOOLS)/btcnf.py build bootcnf/pspbtcnf_umd.txt 0x05000010
+	$(PY) $(BUILDTOOLS)/btcnf.py build bootcnf/pspbtcnf_02g_umd.txt 0x05000010
+	$(PY) $(BUILDTOOLS)/btcnf.py build bootcnf/pspbtcnf_03g_umd.txt 0x05000010
+	$(PY) $(BUILDTOOLS)/btcnf.py build bootcnf/pspbtcnf_m33.txt 0x05000010
+	$(PY) $(BUILDTOOLS)/btcnf.py build bootcnf/pspbtcnf_02g_m33.txt 0x05000010
+	$(PY) $(BUILDTOOLS)/btcnf.py build bootcnf/pspbtcnf_03g_m33.txt 0x05000010
+	$(PY) $(BUILDTOOLS)/btcnf.py build bootcnf/pspbtcnf_np.txt 0x05000010
+	$(PY) $(BUILDTOOLS)/btcnf.py build bootcnf/pspbtcnf_02g_np.txt 0x05000010
+	$(PY) $(BUILDTOOLS)/btcnf.py build bootcnf/pspbtcnf_03g_np.txt 0x05000010
+	$(PY) $(BUILDTOOLS)/btcnf.py build bootcnf/pspbtcnf_recovery.txt 0x05000010
+	$(PY) $(BUILDTOOLS)/btcnf.py build bootcnf/pspbtcnf_02g_recovery.txt 0x05000010
+	$(PY) $(BUILDTOOLS)/btcnf.py build bootcnf/pspbtcnf_03g_recovery.txt 0x05000010
+	cp bootcnf/*.bin dist/flash0/kd/
 
 _galaxy:
 	make -C galaxy
@@ -55,6 +70,7 @@ _recovery:
 
 clean:
 	rm -rf dist
+	rm -f bootcnf/*.bin
 	make -C galaxy clean
 	make -C idcanager clean
 	make -C march33 clean

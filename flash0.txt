@@ -1,3 +1,15 @@
+/kd/pspbtcnf_umd.bin,dist/flash0/kd/pspbtcnf_umd.bin
+/kd/pspbtcnf_02g_umd.bin,dist/flash0/kd/pspbtcnf_02g_umd.bin
+/kd/pspbtcnf_03g_umd.bin,dist/flash0/kd/pspbtcnf_03g_umd.bin
+/kd/pspbtcnf_m33.bin,dist/flash0/kd/pspbtcnf_m33.bin
+/kd/pspbtcnf_02g_m33.bin,dist/flash0/kd/pspbtcnf_02g_m33.bin
+/kd/pspbtcnf_03g_m33.bin,dist/flash0/kd/pspbtcnf_03g_m33.bin
+/kd/pspbtcnf_np.bin,dist/flash0/kd/pspbtcnf_np.bin
+/kd/pspbtcnf_02g_np.bin,dist/flash0/kd/pspbtcnf_02g_np.bin
+/kd/pspbtcnf_03g_np.bin,dist/flash0/kd/pspbtcnf_03g_np.bin
+/kd/pspbtcnf_recovery.bin,dist/flash0/kd/pspbtcnf_recovery.bin
+/kd/pspbtcnf_02g_recovery.bin,dist/flash0/kd/pspbtcnf_02g_recovery.bin
+/kd/pspbtcnf_03g_recovery.bin,dist/flash0/kd/pspbtcnf_03g_recovery.bin
 /kd/galaxy.prx,dist/flash0/kd/galaxy.prx
 /kd/idcanager.prx,dist/flash0/kd/idcanager.prx
 /kd/march33.prx,dist/flash0/kd/march33.prx
