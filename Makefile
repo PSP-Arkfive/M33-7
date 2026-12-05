@@ -34,23 +34,23 @@ _btcnf:
 
 _galaxy:
 	make -C galaxy
-	cp galaxy/galaxy.prx dist/flash0/kd/galaxy.prx
+	$(PY) $(PSPGZ) dist/flash0/kd/galaxy.prx $(KHDR) galaxy/galaxy.prx M33GalaxyController 0x1007
 
 _idcanager:
 	make -C idcanager
-	cp idcanager/idcanager.prx dist/flash0/kd/idcanager.prx
+	$(PY) $(PSPGZ) dist/flash0/kd/idcanager.prx $(KHDR) idcanager/idcanager.prx M33IdCanager_Driver 0x1007
 
 _march33:
 	make -C march33
-	cp march33/march33.prx dist/flash0/kd/march33.prx
+	$(PY) $(PSPGZ) dist/flash0/kd/march33.prx $(KHDR) march33/march33.prx pspMarch33_Driver 0x1007
 
 _popcorn:
 	make -C popcorn
-	cp popcorn/popcorn.prx dist/flash0/kd/popcorn.prx
+	$(PY) $(PSPGZ) dist/flash0/kd/popcorn.prx $(KHDR) popcorn/popcorn.prx M33PopcornManager 0x1007
 
 _satelite:
 	make -C satelite
-	cp satelite/satelite.prx dist/flash0/vsh/module/satelite.prx
+	$(PY) $(PSPGZ) dist/flash0/vsh/module/satelite.prx $(UHDR) satelite/satelite.prx VshCtrlSatelite 0x0000
 
 _rebootex:
 	make -C rebootex
@@ -58,19 +58,20 @@ _rebootex:
 
 _systemctrl: _rebootex
 	make -C systemctrl
-	cp systemctrl/systemctrl.prx dist/flash0/kd/systemctrl.prx
+	$(PY) $(PSPGZ) dist/flash0/kd/systemctrl.prx $(KHDR) systemctrl/systemctrl.prx SystemControl 0x1007
 
 _vshctrl:
 	make -C vshctrl
-	cp vshctrl/vshctrl.prx dist/flash0/kd/vshctrl.prx
+	$(PY) $(PSPGZ) dist/flash0/kd/vshctrl.prx $(KHDR) vshctrl/vshctrl.prx VshControl 0x1007
 
 _recovery:
 	make -C recovery
-	cp recovery/recovery.prx dist/flash0/vsh/module/recovery.prx
+	$(PY) $(PSPGZ) dist/flash0/vsh/module/recovery.prx $(KHDR) recovery/recovery.prx M33Recovery 0x1000
 
 clean:
 	rm -rf dist
 	rm -f bootcnf/*.bin
+	rm -f systemctrl/rebootex.h
 	make -C galaxy clean
 	make -C idcanager clean
 	make -C march33 clean

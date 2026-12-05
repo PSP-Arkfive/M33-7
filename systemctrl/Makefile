@@ -14,8 +14,8 @@ USE_KERNEL_LIBS=1
 PSP_FW_VERSION=500
 
 LIBDIR = ../lib
-LDFLAGS = -nostartfiles
-LIBS = -lnidresolver
+LDFLAGS = -nostartfiles -nodefaultlibs
+LIBS = -lpspkernel_500
 
 PSPSDK=$(shell psp-config --pspsdk-path)
 include $(PSPSDK)/lib/build.mak
