@@ -50,7 +50,7 @@ _popcorn:
 
 _satelite:
 	make -C satelite
-	$(PY) $(PSPGZ) dist/flash0/vsh/module/satelite.prx $(UHDR) satelite/satelite.prx VshCtrlSatelite 0x0000
+	cp satelite/satelite.prx dist/flash0/vsh/module/satelite.prx
 
 _rebootex:
 	make -C rebootex

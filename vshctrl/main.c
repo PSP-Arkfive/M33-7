@@ -434,47 +434,24 @@ void PatchVshMain(u32 text_addr)
 	ClearCaches();
 }
 
-wchar_t verinfo[] = L"5.02 M33  ";
-wchar_t verinfo_tt[] = L"5.02 TestingTool M33  ";
+wchar_t verinfo[] = L"5.00 M33  ";
 void PatchSysconfPlugin(u32 text_addr)
 {
 	int version = sctrlSEGetVersion() & 0xF;
 	if (version)
 	{
-		if (sctrlHENIsTestingTool())
-		{
-			((char *)verinfo_tt)[40] = '-';
-			((char *)verinfo_tt)[42] = '1' + version;
-		}
-		else
-		{
-			((char *)verinfo)[16] = '-';
-			((char *)verinfo)[18] = '1' + version;
-		}
+		((char *)verinfo)[16] = '-';
+		((char *)verinfo)[18] = '1' + version;
 	}
 
-	if (sctrlHENIsTestingTool())
-	{
-		u32 version_text = text_addr + 0x24D0C;
+	u32 version_text = text_addr + 0x23DE0;
 
-		// lui v0, addrhigh
-		_sw(0x3c020000 | (version_text >> 16), text_addr + 0x16EB4);
-		// ori v0, v0, addrlow
-		_sw(0x34420000 | (version_text & 0xFFFF), text_addr + 0x16EB8);
+	// lui v0, addrhigh
+	_sw(0x3c020000 | (version_text >> 16), text_addr + 0x15EE0);
+	// ori v0, v0, addrlow
+	_sw(0x34420000 | (version_text & 0xFFFF), text_addr + 0x15EE4);
 
-		memcpy((void *) version_text, verinfo_tt, sizeof(verinfo_tt));
-	}
-	else
-	{
-		u32 version_text = text_addr + 0x23DE0;
-
-		// lui v0, addrhigh
-		_sw(0x3c020000 | (version_text >> 16), text_addr + 0x15EE0);
-		// ori v0, v0, addrlow
-		_sw(0x34420000 | (version_text & 0xFFFF), text_addr + 0x15EE4);
-
-		memcpy((void *) version_text, verinfo, sizeof(verinfo));
-	}
+	memcpy((void *) version_text, verinfo, sizeof(verinfo));
 
 	ClearCaches();
 }
