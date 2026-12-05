@@ -13,6 +13,7 @@ BootLoadExConfig bleconf = {
     .extra_io.psp_io = {
 		.use_dc = 1,
         .use_fatms371 = 1,
+        .BtcnfPathHandler = &BtcnfPathHandlerM33
     },
     .UnpackBootConfig = &UnpackBootConfigM33,
 };
