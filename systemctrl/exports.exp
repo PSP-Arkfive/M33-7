@@ -54,7 +54,6 @@ PSP_EXPORT_FUNC(sctrlSESetDiscType)
 PSP_EXPORT_FUNC(sctrlSESetDiscOut)
 PSP_EXPORT_FUNC_HASH(sctrlHENSetTestingTool)
 PSP_EXPORT_FUNC(sctrlHENSetMemory)
-PSP_EXPORT_FUNC(sctrlHENRegisterLLEHandler)
 PSP_EXPORT_END
 
 PSP_EXPORT_START(SystemCtrlForKernel, 0, 0x0001)
@@ -97,7 +96,6 @@ PSP_EXPORT_FUNC_NID(sctrlSESetBootConfFileIndex, 0x5CB025F0)
 PSP_EXPORT_FUNC_NID(sctrlHENLoadModuleOnReboot, 0xCE0A654E)
 PSP_EXPORT_FUNC_HASH(sctrlHENIsTestingTool)
 PSP_EXPORT_FUNC(sctrlHENSetMemory)
-PSP_EXPORT_FUNC(sctrlHENRegisterLLEHandler)
 
 # private:
 PSP_EXPORT_FUNC_HASH(oe_malloc)
