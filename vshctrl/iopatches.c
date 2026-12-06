@@ -239,18 +239,43 @@ int sceIoDreadPatched(SceUID fd, SceIoDirent *dir)
 
 				if (isodfd >= 0)
 				{
-					if (!vpbpinited)
+					SceUID probe_fd = sceIoDopen("ms0:/ISO");
+					if (probe_fd >= 0)
 					{
-						virtualpbp_init();
-						vpbpinited = 1;
-					}
-					else
-					{
-						virtualpbp_reset();
+						SceIoDirent probe;
+						int probe_result;
+						do
+						{
+							memset(&probe, 0, sizeof(probe));
+							probe_result = sceIoDread(probe_fd, &probe);
+						} while (probe_result > 0 &&
+						         (!strcmp(probe.d_name, ".") ||
+						          !strcmp(probe.d_name, "..")));
+						sceIoDclose(probe_fd);
+
+						if (probe_result == 0)
+						{
+							sceIoDclose(isodfd);
+							isodfd = -1;
+							overiso = 1;
+						}
 					}
 
-					ReadCache();
-					isoindex = 0;
+					if (isodfd >= 0)
+					{
+						if (!vpbpinited)
+						{
+							virtualpbp_init();
+							vpbpinited = 1;
+						}
+						else
+						{
+							virtualpbp_reset();
+						}
+
+						ReadCache();
+						isoindex = 0;
+					}
 				}
 				else
 				{

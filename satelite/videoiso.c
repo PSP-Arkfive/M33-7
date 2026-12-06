@@ -1,6 +1,7 @@
 #include <pspsdk.h>
 #include <pspuser.h>
-#include <psppaf.h>
+#include <stdio.h>
+#include <string.h>
 
 #include "videoiso.h"
 #include "pspmediaman.h"
@@ -16,8 +17,8 @@ static int ReadCache()
 	SceUID fd;
 	int i;
 	
-	paf_memset(cache, 0, sizeof(VideoIso)*32);
-	paf_memset(referenced, 0, sizeof(referenced));
+	memset(cache, 0, sizeof(VideoIso)*32);
+	memset(referenced, 0, sizeof(referenced));
 
 	for (i = 0; i < 0x10; i++)
 	{
@@ -44,9 +45,9 @@ static int IsCached(char *file, ScePspDateTime *mtime)
 	{
 		if (cache[i].filename[0] != 0)
 		{
-			if (paf_memcmp(cache[i].filename, file, paf_strlen(file)+1) == 0)
+			if (memcmp(cache[i].filename, file, strlen(file)+1) == 0)
 			{
-				if (paf_memcmp(mtime, &cache[i].mtime, sizeof(ScePspDateTime)) == 0)
+				if (memcmp(mtime, &cache[i].mtime, sizeof(ScePspDateTime)) == 0)
 				{
 					referenced[i] = 1;
 					return 1;
@@ -69,7 +70,7 @@ static int Cache(VideoIso *videoiso)
 		if (cache[i].filename[0] == 0)
 		{
 			referenced[i] = 1;
-			paf_memcpy(&cache[i], videoiso, sizeof(VideoIso));
+			memcpy(&cache[i], videoiso, sizeof(VideoIso));
 			cachechanged = 1;
 			return 1;
 		}
@@ -82,7 +83,7 @@ static int CheckIso(VideoIso *videoiso)
 {
 	int i;
 
-	paf_snprintf(buf, sizeof(buf), "ms0:/ISO/VIDEO/%s", videoiso->filename);
+	snprintf(buf, sizeof(buf), "ms0:/ISO/VIDEO/%s", videoiso->filename);
 	videoiso->disctype = 0;
 
 	SceUID fd = sceIoOpen(buf, PSP_O_RDONLY, 0);
@@ -96,7 +97,7 @@ static int CheckIso(VideoIso *videoiso)
 		return 0;
 	}
 	
-	if (paf_memcmp(buf+1, "CD001", 5) != 0)
+	if (memcmp(buf+1, "CD001", 5) != 0)
 	{
 		sceIoClose(fd);
 		return 0;
@@ -113,11 +114,11 @@ static int CheckIso(VideoIso *videoiso)
 	{
 		if (p[0] == 9)
 		{
-			if (paf_memcmp(p+8, "UMD_VIDEO", 9) == 0)
+			if (memcmp(p+8, "UMD_VIDEO", 9) == 0)
 			{
 				videoiso->disctype |= SCE_UMD_FMT_VIDEO;
 			}
-			else if (paf_memcmp(p+8, "UMD_AUDIO", 9) == 0)
+			else if (memcmp(p+8, "UMD_AUDIO", 9) == 0)
 			{
 				videoiso->disctype |= SCE_UMD_FMT_AUDIO;
 			}
@@ -144,7 +145,7 @@ static int SaveCache(int *n)
 		if (cache[i].filename[0] != 0 && !referenced[i])
 		{
 			cachechanged = 1;
-			paf_memset(&cache[i], 0, sizeof(VideoIso));			
+			memset(&cache[i], 0, sizeof(VideoIso));
 		}
 	}	
 	
@@ -160,8 +161,8 @@ static int SaveCache(int *n)
 			{
 				if (cache[j].filename[0] != 0)
 				{
-					paf_memcpy(&cache[i], &cache[j], sizeof(VideoIso));
-					paf_memset(&cache[j], 0, sizeof(VideoIso));
+					memcpy(&cache[i], &cache[j], sizeof(VideoIso));
+					memset(&cache[j], 0, sizeof(VideoIso));
 					*n = *n+1;
 					cachechanged = 1;
 					break;
@@ -212,17 +213,17 @@ void GetVideoIsos(VideoIso **isos, int *n)
 
 	ReadCache();
 
-	paf_memset(&dir, 0, sizeof(SceIoDirent));
+	memset(&dir, 0, sizeof(SceIoDirent));
 	while (sceIoDread(dfd, &dir) > 0)
 	{
 		if (!FIO_S_ISDIR(dir.d_stat.st_mode))
 		{
 			if (!IsCached(dir.d_name, &dir.d_stat.sce_st_mtime))
 			{
-				paf_strcpy(iso.filename, dir.d_name);
+				strcpy(iso.filename, dir.d_name);
 				if (CheckIso(&iso))
 				{
-					paf_memcpy(&iso.mtime, &dir.d_stat.sce_st_mtime, sizeof(ScePspDateTime));
+					memcpy(&iso.mtime, &dir.d_stat.sce_st_mtime, sizeof(ScePspDateTime));
 					Cache(&iso);
 				}
 			}			

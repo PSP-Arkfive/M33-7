@@ -2,7 +2,8 @@
 #include <pspuser.h>
 #include <pspdisplay.h>
 #include <pspctrl.h>
-#include <psppaf.h>
+#include <stdio.h>
+#include <string.h>
 
 #include <systemctrl_se.h>
 
@@ -121,33 +122,33 @@ int menu_setup(SEConfigM33 *conf, VideoIso *isos, int nisos, int *sel)
 
 	if (GetCpuIndex(config->vshcpuspeed) && GetBusIndex(config->vshbusspeed))
 	{
-		paf_sprintf(freq_buf_vsh, "%d/%d", config->vshcpuspeed, config->vshbusspeed);
+		sprintf(freq_buf_vsh, "%d/%d", config->vshcpuspeed, config->vshbusspeed);
 	}
 	else
 	{
-		paf_strcpy(freq_buf_vsh, "Default");
+		strcpy(freq_buf_vsh, "Default");
 	}
 
 	item_str[0] = freq_buf_vsh;
 
 	if (GetCpuIndex(config->umdisocpuspeed) && GetBusIndex(config->umdisobusspeed))
 	{
-		paf_sprintf(freq_buf_umd, "%d/%d", config->umdisocpuspeed, config->umdisobusspeed);
+		sprintf(freq_buf_umd, "%d/%d", config->umdisocpuspeed, config->umdisobusspeed);
 	}
 	else
 	{
-		paf_strcpy(freq_buf_umd, "Default");
+		strcpy(freq_buf_umd, "Default");
 	}
 
 	item_str[1] = freq_buf_umd;
 
 	if (config->usbdevice >= 1 && config->usbdevice <= 4)
 	{
-		paf_sprintf(usb_device, "Flash %d", config->usbdevice-1);
+		sprintf(usb_device, "Flash %d", config->usbdevice-1);
 	}
 	else if (config->usbdevice == 5)
 	{
-		paf_strcpy(usb_device, "UMD Disc");
+		strcpy(usb_device, "UMD Disc");
 	}
 	else
 	{
@@ -157,14 +158,14 @@ int menu_setup(SEConfigM33 *conf, VideoIso *isos, int nisos, int *sel)
 			configchanged = 1;
 		}
 
-		paf_strcpy(usb_device, "Memory Stick");
+		strcpy(usb_device, "Memory Stick");
 	}
 
 	item_str[2] = usb_device;
 
 	if (config->umdmode >= MODE_OE_LEGACY && config->umdmode <= MODE_NP9660)
 	{
-		paf_strcpy(umdmode, umd_modes[config->umdmode]);
+		strcpy(umdmode, umd_modes[config->umdmode]);
 	}
 	else
 	{
@@ -174,18 +175,18 @@ int menu_setup(SEConfigM33 *conf, VideoIso *isos, int nisos, int *sel)
 			configchanged = 1;
 		}
 
-		paf_strcpy(umdmode, "Normal");
+		strcpy(umdmode, "Normal");
 	}
 
 	item_str[3] = umdmode;
 
 	if (*sel == -1)
 	{
-		paf_strcpy(buf, "NONE");
+		strcpy(buf, "NONE");
 	}
 	else
 	{
-		paf_strcpy(buf, isos[*sel].filename);
+		strcpy(buf, isos[*sel].filename);
 	}
 
 	item_str[4] = buf;

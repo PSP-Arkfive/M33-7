@@ -5,7 +5,7 @@
 #include <pspuser.h>
 #include <pspdisplay.h>
 
-#include <psppaf.h>
+#include <string.h>
 
 #define ALPHA_BLEND 1
 
@@ -152,6 +152,6 @@ int blit_string(int sx,int sy,const char *msg)
 
 int blit_string_ctr(int sy,const char *msg)
 {
-	int sx = 480/2-paf_strlen(msg)*(8/2);
+	int sx = 480/2-strlen(msg)*(8/2);
 	return blit_string(sx,sy,msg);
 }

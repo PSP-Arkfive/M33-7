@@ -773,7 +773,7 @@ void PatchLoadCore()
 
 	/* Allow higher firmware modules to load */
 	// movz a0, zero, a1 -> mov a0, zero
-	_sw(0x00002021, text_addr + 0x7CF4);
+	_sw(0x00002021, text_addr + 0x7CD8);
 
 	// Allow ModuleMgrForKernel to load sdk kernel modules
 	_sw(0, text_addr + 0x6888);

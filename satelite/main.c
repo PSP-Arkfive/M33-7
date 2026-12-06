@@ -4,10 +4,12 @@
 #include <pspdisplay.h>
 #include <psppower.h>
 
+#include <stdio.h>
+#include <string.h>
+
 #include <systemctrl_se.h>
 #include <vshctrl.h>
 
-#include "psppaf.h"
 #include "videoiso.h"
 
 PSP_MODULE_INFO("VshCtrlSatelite", 0, 1, 0);
@@ -25,7 +27,6 @@ static SceUID thid;
 static int stopit = 0;
 static SceCtrlData ctrl_pad;
 static u32 cur_buttons = 0;
-static u32 button_on  = 0;
 static int menu_mode=0;
 
 static SEConfigM33 config;
@@ -47,13 +48,26 @@ int menu_draw(void);
 int CtrlHooked(SceCtrlData *pad_data, int count)
 {
 	u32 buttons;
+	u32 pressed;
 	int i;
 
-	paf_memcpy(&ctrl_pad, pad_data, sizeof(ctrl_pad));
+	memcpy(&ctrl_pad, pad_data, sizeof(ctrl_pad));
 
 	buttons     = ctrl_pad.Buttons;
-	button_on   = ~cur_buttons & buttons;
+	pressed     = ~cur_buttons & buttons;
 	cur_buttons = buttons;
+
+	if (menu_mode == 1 && inited == 2 && pressed)
+	{
+		int res = menu_ctrl(buttons, pressed);
+
+		if (res == 0)
+			menu_mode = 2;
+		else if (res == -1)
+			menu_mode = 3;
+		else if (res == -2)
+			menu_mode = 4;
+	}
 
 	for (i = 0; i < count; i++)
 	{
@@ -72,7 +86,7 @@ static void button_func(void)
 {
 	if (menu_mode == 0)
 	{
-		if (cur_buttons && (cur_buttons & PSP_CTRL_SELECT) == 0)
+		if ((cur_buttons & PSP_CTRL_SELECT) == 0)
 		{
 			menu_mode = 1;
 		}
@@ -87,7 +101,7 @@ static void button_func(void)
 
 			for (i = 0; i < nvideoisos; i++)
 			{
-				if (paf_memcmp(videoiso_sel, videoisos[i].filename, paf_strlen(videoisos[i].filename)) == 0)
+				if (memcmp(videoiso_sel, videoisos[i].filename, strlen(videoisos[i].filename)) == 0)
 				{
 					selected = i;
 					break;
@@ -95,24 +109,6 @@ static void button_func(void)
 			}
 
 			inited = 1;
-		}
-		else
-		{
-			int res = menu_ctrl(cur_buttons, button_on);
-			if (res == 0)
-			{
-				menu_mode = 2;
-			}
-
-			else if (res == -1)
-			{
-				menu_mode = 3;
-			}
-
-			else if (res == -2)
-			{
-				menu_mode = 4;
-			}
 		}
 	}
 	else if (menu_mode == 2)
@@ -145,8 +141,7 @@ static void button_func(void)
 
 int vshmenu_thread(SceSize args, void *argp)
 {
-	sceKernelChangeThreadPriority(0, 8);
-	//sceKernelChangeThreadPriority(0, 24);
+	sceKernelChangeThreadPriority(0, 24);
 
 	sctrlSEGetConfig((SEConfig *)&config);
 	vctrlVSHRegisterVshMenu(CtrlHooked);
@@ -191,7 +186,7 @@ int vshmenu_thread(SceSize args, void *argp)
 
 	if (selected != -1)
 	{
-		paf_snprintf(buf, sizeof(buf), "ms0:/ISO/VIDEO/%s", videoisos[selected].filename);
+		snprintf(buf, sizeof(buf), "ms0:/ISO/VIDEO/%s", videoisos[selected].filename);
 		p = buf;
 		disctype = videoisos[selected].disctype;
 	}
@@ -207,11 +202,11 @@ int module_start(SceSize args, void *argp)
 		char *str = argp;
 		int i;
 
-		for (i = paf_strlen(str)-2; i >= 0; i--)
+		for (i = strlen(str)-2; i >= 0; i--)
 		{
 			if (str[i] == '/')
 			{
-				paf_strcpy(videoiso_sel, str+i+1);
+				strcpy(videoiso_sel, str+i+1);
 				break;
 			}
 		}
@@ -219,7 +214,7 @@ int module_start(SceSize args, void *argp)
 
 	thid = sceKernelCreateThread("VshMenu_Thread", vshmenu_thread, 0x10, 0x1000, 0, 0);
 
-	if(thid >= 0)
+	if (thid >= 0)
 		sceKernelStartThread(thid, 0, 0);
 
 	return 0;

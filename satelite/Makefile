@@ -14,7 +14,7 @@ USE_PSPSDK_LIBC=1
 PSP_FW_VERSION = 500
 
 LIBDIR = ../lib
-LIBS = -lpspsystemctrl_user -lpspvshctrl -lpsppaf -lpsppower
+LIBS = -lpspsystemctrl_user -lpspvshctrl -lansic -lpsppower
 LDFLAGS = -nostartfiles
 
 PSPSDK=$(shell psp-config --pspsdk-path)
