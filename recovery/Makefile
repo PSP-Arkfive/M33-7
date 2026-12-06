@@ -1,5 +1,5 @@
 TARGET = recovery
-OBJS = main.o menu.o mydebug.o conf.o display.o
+OBJS = main.o menu.o mydebug.o conf.o display.o usb.o
 
 INCDIR = ../include
 
@@ -7,7 +7,7 @@ CFLAGS = -O2 -Os -G0 -Wall -fno-pic
 CXXFLAGS = $(CFLAGS) -fno-exceptions -fno-rtti
 ASFLAGS = $(CFLAGS)
 
-LIBS = -lpspsdk -lansic -lpspusb_driver -lpspusbstor -lpspreg_driver -lpsppower_driver -lpspdisplay_driver -lpspge_driver -lpspctrl_driver
+LIBS = -lpspsdk -lansic -lpspusb_driver -lpspreg_driver -lpsppower_driver -lpspdisplay_driver -lpspge_driver -lpspctrl_driver
 BUILD_PRX = 1
 PRX_EXPORTS = exports.exp
 USE_KERNEL_LIBC = 1
