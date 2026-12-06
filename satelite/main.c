@@ -3,14 +3,18 @@
 #include <pspctrl.h>
 #include <pspdisplay.h>
 #include <psppower.h>
+#include <pspkerror.h>
 
 #include <stdio.h>
 #include <string.h>
 
 #include <systemctrl_se.h>
 #include <vshctrl.h>
+#include <kubridge.h>
 
 #include "videoiso.h"
+#include "blit.h"
+#include "recovery_launch.h"
 
 PSP_MODULE_INFO("VshCtrlSatelite", 0, 1, 0);
 const int module_sdk_version = 0x03080110;
@@ -37,9 +41,17 @@ static int nvideoisos;
 static int selected=-1;
 
 static int inited = 0;
+static int recovery_error = 0;
+static int recovery_cleanup_error = 0;
+static SceUID recovery_module = -1;
+static SceUID recovery_event = -1;
+static int recovery_stopped = 0;
+static u32 recovery_exit_flags = 0;
+static int recovery_exit_pending = 0;
 
 extern char buf[192];
 extern int configchanged;
+extern int pwidth;
 
 int menu_setup(SEConfigM33 *conf, VideoIso *isos, int nisos, int *sel);
 int menu_ctrl(u32 buttons,u32 button_on);
@@ -67,6 +79,12 @@ int CtrlHooked(SceCtrlData *pad_data, int count)
 			menu_mode = 3;
 		else if (res == -2)
 			menu_mode = 4;
+		else if (res == -3)
+		{
+			recovery_error = 0;
+			recovery_cleanup_error = 0;
+			menu_mode = 5;
+		}
 	}
 
 	for (i = 0; i < count; i++)
@@ -137,6 +155,94 @@ static void button_func(void)
 			stopit = 3;
 		}
 	}
+	else if (menu_mode == 5)
+	{
+		if ((cur_buttons & ALL_CTRL) == 0)
+		{
+			menu_mode = 6;
+			stopit = 4;
+		}
+	}
+}
+
+static int launch_recovery(int *cleanup_error)
+{
+	SceUID module;
+	SceUID event;
+	RecoveryVshArgs launch = { RECOVERY_VSH_ARG, -1 };
+	int result, status = 0;
+
+	if (configchanged)
+	{
+		result = sctrlSESetConfig((SEConfig *)&config);
+		if (result < 0)
+			return result;
+		configchanged = 0;
+	}
+
+	event = sceKernelCreateEventFlag("RecoveryExit", 0, 0, NULL);
+	if (event < 0)
+		return event;
+	module = kuKernelLoadModule("flash0:/vsh/module/recovery.prx", 0, NULL);
+	if (module < 0)
+	{
+		*cleanup_error = sceKernelDeleteEventFlag(event);
+		return module;
+	}
+
+	launch.exit_event = event;
+	result = sceKernelStartModule(module, sizeof(launch), &launch, &status, NULL);
+	if (result < 0 || status < 0)
+	{
+		*cleanup_error = sceKernelUnloadModule(module);
+		int event_cleanup = sceKernelDeleteEventFlag(event);
+		if (*cleanup_error >= 0)
+			*cleanup_error = event_cleanup;
+		return result < 0 ? result : status;
+	}
+	recovery_module = module;
+	recovery_event = event;
+	recovery_stopped = 0;
+	recovery_exit_flags = 0;
+	recovery_exit_pending = 0;
+	return 0;
+}
+
+static int finish_recovery(void)
+{
+	int result, status = 0;
+
+	if (recovery_module >= 0 && !recovery_stopped)
+	{
+		result = sceKernelStopModule(recovery_module, 0, NULL, &status, NULL);
+		if (result < 0 || status < 0)
+			return result < 0 ? result : status;
+		recovery_stopped = 1;
+	}
+	if (recovery_module >= 0)
+	{
+		result = sceKernelUnloadModule(recovery_module);
+		if (result < 0)
+			return result;
+		recovery_module = -1;
+	}
+	if (recovery_exit_flags & RECOVERY_EVENT_CONFIG_CHANGED)
+	{
+		SEConfigM33 updated;
+		result = sctrlSEGetConfig((SEConfig *)&updated);
+		if (result < 0)
+			return result;
+		if (result != sizeof(updated) || updated.magic != SECONFIG_MAGIC_M33)
+			return -1;
+		config = updated;
+		configchanged = 0;
+		recovery_exit_flags &= ~RECOVERY_EVENT_CONFIG_CHANGED;
+	}
+	result = sceKernelDeleteEventFlag(recovery_event);
+	if (result < 0)
+		return result;
+	recovery_event = -1;
+	return 0;
 }
 
 int vshmenu_thread(SceSize args, void *argp)
@@ -151,18 +257,66 @@ int vshmenu_thread(SceSize args, void *argp)
 		sceDisplayWaitVblankStart();
 
 		// stop request
-		if(stopit)
+		if (stopit == 4)
+		{
+			stopit = 0;
+			recovery_error = launch_recovery(&recovery_cleanup_error);
+			if (recovery_error < 0)
+				menu_mode = 1;
+		}
+		else if (stopit)
 			break;
+
+		if (recovery_event >= 0 && (menu_mode == 6 || menu_mode == 7))
+		{
+			if (!recovery_exit_pending)
+			{
+				u32 flags = 0;
+				int result = sceKernelPollEventFlag(recovery_event, RECOVERY_EVENT_EXIT, PSP_EVENT_WAITOR, &flags);
+				if (result >= 0)
+				{
+					recovery_exit_flags = flags;
+					recovery_exit_pending = 1;
+					menu_mode = 7;
+				}
+				else if (result != (int)SCE_KERNEL_ERROR_EVF_COND)
+				{
+					recovery_error = result;
+					menu_mode = 7;
+				}
+			}
+			if (recovery_exit_pending)
+			{
+				recovery_error = finish_recovery();
+				if (recovery_error >= 0)
+				{
+					stopit = 1;
+					break;
+				}
+			}
+		}
 
 		if (inited == 1)
 		{
 			menu_setup(&config, videoisos, nvideoisos, &selected);
 			inited = 2;
 		}
-		else if (inited == 2)
+		else if (inited == 2 && menu_mode != 6)
 		{
 			menu_draw();
 			menu_setup(&config, videoisos, nvideoisos, &selected);
+			if (recovery_error < 0)
+			{
+				char error[48];
+				snprintf(error, sizeof(error), "RECOVERY ERROR 0x%08X", (unsigned int)recovery_error);
+				blit_set_color(0xffffff, 0xc00000ff);
+				blit_string((pwidth == 720 ? 14 : 17) * 8, 20 * 8, error);
+				if (recovery_cleanup_error < 0)
+				{
+					snprintf(error, sizeof(error), "UNLOAD ERROR 0x%08X", (unsigned int)recovery_cleanup_error);
+					blit_string((pwidth == 720 ? 14 : 17) * 8, 21 * 8, error);
+				}
+			}
 		}
 
 		button_func();

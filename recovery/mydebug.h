@@ -15,6 +15,10 @@ extern "C" {
 
 void myDebugScreenInit(void);
 
+int myDebugScreenStartOverlay(void);
+
+int myDebugScreenStopOverlay(void);
+
 void myDebugScreenPrintf(const char *fmt, ...) __attribute__((format(printf,1,2)));
 
 void myDebugScreenSetBackColor(u32 color);

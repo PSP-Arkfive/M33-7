@@ -49,7 +49,6 @@ $/kd/usbstor.prx V
 $/kd/usbstormgr.prx V
 $/kd/usbstorms.prx V
 $/kd/usbstorboot.prx V
-$/kd/usbdevice.prx V
 $/kd/lflash_fatfmt.prx V
 $%/kd/usersystemlib.prx VGUPD
-$%%/vsh/module/m33_recovery.prx V
+$%%/vsh/module/recovery.prx V

@@ -11,9 +11,10 @@
 
 #include "blit.h"
 
-#define TMENU_MAX			8
+#define TMENU_MAX			9
 #define MAX_CPU_SPEEDS		9
 #define ISO_VIDEO_MOUNT		4
+#define RECOVERY_LAUNCH			5
 
 static const char *top_menu_list[TMENU_MAX] =
 {
@@ -22,6 +23,7 @@ static const char *top_menu_list[TMENU_MAX] =
 	"USB DEVICE     ",
 	"UMD ISO MODE   ",
 	"ISO VIDEO MOUNT",
+	"LAUNCH RECOVERY",
 	"SHUTDOWN DEVICE",
 	"RESET DEVICE",
 	"EXIT"
@@ -283,10 +285,7 @@ int menu_ctrl(u32 buttons,u32 button_on)
 	direction = 0;
 	if(button_on&PSP_CTRL_DOWN) direction++;
 	if(button_on&PSP_CTRL_UP) direction--;
-	do
-	{
-		menu_sel = limit(menu_sel+direction, 0, TMENU_MAX-1);
-	}while(top_menu_list[menu_sel]==NULL);
+	menu_sel = limit(menu_sel+direction, 0, TMENU_MAX-1);
 
 	// LEFT & RIGHT
 	direction = -2;
@@ -301,7 +300,8 @@ int menu_ctrl(u32 buttons,u32 button_on)
 
 	if(direction > -2)
 	{
-		if (!configchanged && direction && menu_sel != 4)
+		if (!configchanged && direction && menu_sel != ISO_VIDEO_MOUNT &&
+		    menu_sel != RECOVERY_LAUNCH)
 			configchanged = 1;
 
 		switch(menu_sel)
@@ -372,10 +372,15 @@ int menu_ctrl(u32 buttons,u32 button_on)
 			break;
 
 			case 5:
-				return -1;
+				if (direction == 0)
+					return -3;
 			break;
 
 			case 6:
+				return -1;
+			break;
+
+			case 7:
 				return -2;
 			break;
 

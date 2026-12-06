@@ -1,12 +1,19 @@
 TARGET = recovery
-OBJS = main.o menu.o mydebug.o conf.o
+OBJS = main.o menu.o mydebug.o conf.o display.o
+
+INCDIR = ../include
 
 CFLAGS = -O2 -Os -G0 -Wall -fno-pic
 CXXFLAGS = $(CFLAGS) -fno-exceptions -fno-rtti
 ASFLAGS = $(CFLAGS)
 
-LIBS = -lpspusb -lpspusbstor -lpspreg_driver -lpsppower_driver -lpspkernel
+LIBS = -lpspsdk -lansic -lpspusb_driver -lpspusbstor -lpspreg_driver -lpsppower_driver -lpspdisplay_driver -lpspge_driver -lpspctrl_driver
 BUILD_PRX = 1
+PRX_EXPORTS = exports.exp
+USE_KERNEL_LIBC = 1
+USE_KERNEL_LIBS = 1
+LDFLAGS = -nostartfiles
+PSP_FW_VERSION = 500
 
 PSPSDK=$(shell psp-config --pspsdk-path)
 include $(PSPSDK)/lib/build.mak

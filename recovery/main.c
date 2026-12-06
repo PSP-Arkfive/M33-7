@@ -16,10 +16,11 @@
 #include "mydebug.h"
 #include "menu.h"
 #include "conf.h"
+#include "display.h"
+#include "recovery_launch.h"
 #include <pspreg.h>
 
 PSP_MODULE_INFO("Recovery mode", 0x1000, 1, 0);
-PSP_MAIN_THREAD_ATTR(0);
 
 #define printf myDebugScreenPrintf
 #define RGB(r, g, b) (0xFF000000 | ((b)<<16) | ((g)<<8) | (r))
@@ -29,8 +30,10 @@ PSP_MAIN_THREAD_ATTR(0);
 #define delay sceKernelDelayThread
 #define clearScreen myDebugScreenClear
 
-SEConfig config;
+SEConfigM33 config;
 int configchanged = 0;
+static SceUID recovery_thread_id = -1;
+static SceUID recovery_exit_event = -1;
 
 int usbStatus = 0;
 int usbModuleStatus = 0;
@@ -333,8 +336,8 @@ void enableUsb(int device)
 
 #define PROGRAM "ms0:/PSP/GAME/RECOVERY/EBOOT.PBP"
 
-char  hide[64], game[64], bootprog[64], noumd[64], region[64];
-char patch[128], bootbin[128], isofs[128];
+char hide[64], noumd[64], region[64];
+char bootbin[128];
 char plugins[11][64];
 char vshspeed[64], umdspeed[64];
 char freereg[64];
@@ -359,26 +362,44 @@ char *regions[12] =
 	""
 };
 
-int main(void) {
+static void next_cpu_speed(int *cpu, int *bus)
+{
+	static const int speeds[] = { 0, 20, 75, 100, 133, 222, 266, 300, 333 };
+	static const int buses[] = { 0, 10, 37, 50, 66, 111, 133, 150, 166 };
+	int i;
+
+	for (i = 0; i < (int)(sizeof(speeds) / sizeof(speeds[0])); i++)
+	{
+		if (*cpu == speeds[i])
+		{
+			i = (i + 1) % (sizeof(speeds) / sizeof(speeds[0]));
+			*cpu = speeds[i];
+			*bus = buses[i];
+			return;
+		}
+	}
+
+	*cpu = speeds[0];
+	*bus = buses[0];
+}
+
+static int recovery_thread(SceSize args, void *argp) {
+	(void)args;
+	(void)argp;
 	myDebugScreenInit();
 	char *items[] = { "Toggle USB", "Configuration -> ", "Run program at /PSP/GAME/RECOVERY/EBOOT.PBP", "Advanced -> ", "CPU Speed ->", "Plugins ->", "Registry hacks ->", "Exit", 0 };
 	char *mainmsg = "Main menu";
 	char *advitems[] = { "Back", "Advanced configuration -> ", "Toggle USB (flash0)", "Toggle USB (flash1)" };
 	char *advmsg = "Advanced";
-	char *conitems[] = { "Back", "", "", "", "", "", "", "" };
+	char *conitems[] = { "Back", "", "", "", "" };
 	char *conmsg = "Configuration";
-	char *adconitems[] = { "Back", "", "", "" };
+	char *adconitems[] = { "Back", "" };
 	char *speeditems[] = { "Back", "", "" };
 	char *regitems[] = { "Back", "", "Activate WMA", "Activate Flash Player" };
 	int p = 1, u, o;
 	int oldselection;
 
-	//ReassignFlash0();
-	//myDebugScreenSetBackColor(RGB(164, 0, 164));
-	sceIoUnassign("flash0:");
-	sceIoAssign("flash0:", "lflash0:0,0", "flashfat0:", IOASSIGN_RDWR, NULL, 0);
-
-	myDebugScreenSetBackColor(RGB(0, 138, 138));
+	myDebugScreenSetBackColor(RGB(0, 0, 0));
 	while(p) 
 	{
 		clearScreen();
@@ -436,18 +457,18 @@ int main(void) {
 						
 						if (!configchanged)
 						{
-							SE_GetConfig(&config);
+							if (SE_GetConfig(&config) < 0)
+							{
+								printf(" > Cannot read M33 configuration");
+								delay(1500000);
+								break;
+							}
 						}
 
-						sprintf(patch, "Plain modules in UMD/ISO (currently: %s)", config.umdactivatedplaincheck ? "Enabled" : "Disabled");
 						sprintf(bootbin, "Execute BOOT.BIN in UMD/ISO (currently: %s)", config.executebootbin ? "Enabled" : "Disabled");
-						sprintf(isofs, "Use isofs driver also in UMD-inserted mode (currently: %s)", config.useisofsonumdinserted ? "Enabled" : "Disabled");
+						adconitems[1] = bootbin;
 
-						adconitems[1] = patch;
-						adconitems[2] = bootbin;
-						adconitems[3] = isofs;
-
-						result = doMenu(adconitems, 4, 0, "Advanced configuration", 2, 7);
+						result = doMenu(adconitems, 2, 0, "Advanced configuration", 2, 7);
 
 						if (result != 0 && result != -1)
 						{
@@ -457,25 +478,12 @@ int main(void) {
 							}						
 						}
 
-						if(result == 0) { printf(" > Back..."); delay(1000000); break; }
+						if(result == 0 || result == -1) { printf(" > Back..."); delay(1000000); break; }
 
 						if (result == 1)
 						{
-							config.umdactivatedplaincheck = !config.umdactivatedplaincheck;
-							printf(" > Plain modules in UMD/ISO: %s", config.umdactivatedplaincheck ? "Enabled" : "Disabled");
-							delay(1100000);
-						}
-						else if (result == 2)
-						{
-							
 							config.executebootbin = !config.executebootbin;
 							printf(" > Execute BOOT.BIN in UMD/ISO: %s", config.executebootbin ? "Enabled" : "Disabled");
-							delay(1100000);
-						}
-						else if (result == 3)
-						{
-							config.useisofsonumdinserted = !config.useisofsonumdinserted;
-							printf(" > Use isofs driver also in UMD-inserted mode: %s", config.useisofsonumdinserted ? "Enabled" : "Disabled");
 							delay(1100000);
 						}
 
@@ -498,30 +506,28 @@ int main(void) {
 				clearScreen();
 				if (!configchanged)
 				{
-					SE_GetConfig(&config);
+					if (SE_GetConfig(&config) < 0)
+					{
+						printf(" > Cannot read M33 configuration");
+						delay(1500000);
+						break;
+					}
 				}
 
 				sprintf(skip, "Skip SCE logo (currently: %s)", config.skiplogo ? "Enabled" : "Disabled");
 				sprintf(hide, "Hide corrupt icons (currently: %s)", config.hidecorrupt ? "Enabled" : "Disabled");
-				sprintf(game, "Game folder homebrew (currently: %s)", config.gamekernel150 ? "1.50 Kernel" : "3.40 Kernel");
-				sprintf(bootprog, "Autorun program at /PSP/GAME/BOOT/EBOOT.PBP (currently: %s)", config.startupprog ? "Enabled" : "Disabled");
-				sprintf(noumd, "Use NO-UMD (currently: %s)", config.usenoumd ? "Enabled" : "Disabled");
-				
-				if (config.fakeregion > 10)
-					config.fakeregion = 0;
-				
-				sprintf(region, "Fake region (currently: %s)", regions[config.fakeregion]);
-				sprintf(freereg, "Free UMD Region (currently: %s)", config.freeumdregion ? "Enabled" : "Disabled");
+				const char *umd_modes[] = { "Normal", "OE isofs", "M33 driver", "Sony NP9660" };
+				sprintf(noumd, "UMD ISO mode (currently: %s)",
+					config.umdmode >= MODE_UMD && config.umdmode <= MODE_NP9660 ? umd_modes[config.umdmode] : "Unknown");
+				sprintf(region, "Fake region (currently: %s)",
+					config.fakeregion >= 0 && config.fakeregion <= 10 ? regions[config.fakeregion] : "Unknown");
 
 				conitems[1] = skip;
 				conitems[2] = hide;
-				conitems[3] = game;
-				conitems[4] = bootprog;
-				conitems[5] = noumd;
-				conitems[6] = region;
-				conitems[7] = freereg;
+				conitems[3] = noumd;
+				conitems[4] = region;
 
-				result = doMenu(conitems, 8, oldselection, conmsg, 2, 7);
+				result = doMenu(conitems, 5, oldselection, conmsg, 2, 7);
 				
 				if (result != 0 && result != -1)
 				{
@@ -531,7 +537,7 @@ int main(void) {
 					}
 				}
 
-				if(result == 0) { printf(" > Back..."); delay(1000000); o = 0; }
+				if(result == 0 || result == -1) { printf(" > Back..."); delay(1000000); o = 0; }
 				else if(result == 1) 
 				{ 
 					config.skiplogo = !config.skiplogo;
@@ -546,57 +552,21 @@ int main(void) {
 				}
 				else if (result == 3)
 				{
-					config.gamekernel150 = !config.gamekernel150;
-					printf(" > Game folder homebrew: %s", (config.gamekernel150) ? "1.50 Kernel" : "3.40 Kernel"); 
-					delay(1100000); 
-				}
-				else if (result == 4)
-				{
-					config.startupprog = !config.startupprog;
-					printf(" > Autorun program at /PSP/GAME/BOOT/EBOOT.PBP: %s", (config.startupprog) ? "Enabled" : "Disabled"); 
-					
-					u8 *buffer;
-					int size;
-					SceUID fd; 
-
-					sceKernelVolatileMemLock(0, (void**)&buffer, &size);
-					fd = sceIoOpen("flash0:/kd/rtc.prx", PSP_O_RDONLY, 0777);
-					size = sceIoRead(fd, buffer, size);
-					sceIoClose(fd);
-
-					if (config.startupprog)
-					{
-						_sw(0x10000003, (u32)buffer+0x60+0x714);
-					}
+					if (config.umdmode < MODE_UMD || config.umdmode >= MODE_NP9660)
+						config.umdmode = MODE_UMD;
 					else
-					{
-						_sw(0, (u32)buffer+0x60+0x714);
-					}
-
-					fd = sceIoOpen("flash0:/kd/rtc.prx", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
-					sceIoWrite(fd, buffer, size);
-					sceIoClose(fd);
-
-					sceKernelVolatileMemUnlock(0);
-					
-					delay(1100000); 
-				}
-				else if (result == 5)
-				{
-					config.usenoumd = !config.usenoumd;
-					printf(" > Use NO-UMD: %s", (config.usenoumd) ? "Enabled" : "Disabled");
-					delay(1100000);
-				}
-				else if (result == 7)
-				{
-					config.freeumdregion = !config.freeumdregion;
-					printf(" > Free UMD Region: %s", (config.freeumdregion) ? "Enabled" : "Disabled");
+						config.umdmode++;
+					printf(" > UMD ISO mode: %s", umd_modes[config.umdmode]);
+					oldselection = 3;
 					delay(1100000);
 				}
 
-				if (result == 6)
+				if (result == 4)
 				{
-					config.fakeregion++;
+					if (config.fakeregion < 0 || config.fakeregion >= 10)
+						config.fakeregion = 0;
+					else
+						config.fakeregion++;
 
 					if (config.fakeregion == FAKE_REGION_KOREA)
 						config.fakeregion = FAKE_REGION_AUSTRALIA;
@@ -605,11 +575,11 @@ int main(void) {
 					else if (config.fakeregion == FAKE_REGION_CHINA)
 						config.fakeregion = FAKE_REGION_DISABLED;
 
-					oldselection = 6;
+					oldselection = 4;
 
 					delay(300000);
 				}
-				else if (result != -1)
+				else if (result != -1 && result != 3)
 				{
 					oldselection = 0;
 				}
@@ -642,44 +612,14 @@ int main(void) {
 			{			
 				clearScreen();
 
-				/*doMenu(speeditems, 1, 0, "CPU Speed", 2, 7);
-
-				delay(1000000); 
-				break; */
-
 				if (!configchanged)
 				{
-					SE_GetConfig(&config);
-				}
-
-				if (config.vshcpuspeed != 333 && config.vshcpuspeed != 266
-					&& config.vshcpuspeed != 222 && config.vshcpuspeed != 300 
-					&& config.vshcpuspeed != 0)
-				{
-					config.vshcpuspeed = 0;
-					configchanged = 1;
-				}
-
-				if (config.vshbusspeed != 166 && config.vshbusspeed != 133 && 
-					config.vshbusspeed != 111 && config.vshbusspeed != 150)
-				{
-					config.vshbusspeed = 0;
-					configchanged = 1;
-				}
-
-				if (config.umdisocpuspeed != 333 && config.umdisocpuspeed != 266
-					&& config.umdisocpuspeed != 222 && config.umdisocpuspeed != 300 
-					&& config.umdisocpuspeed != 0)
-				{
-					config.umdisocpuspeed = 0;
-					configchanged = 1;
-				}
-
-				if (config.umdisobusspeed != 166 && config.umdisobusspeed != 133 && 
-					config.umdisobusspeed != 111 && config.umdisobusspeed != 150)
-				{
-					config.umdisobusspeed = 0;
-					configchanged = 1;
+					if (SE_GetConfig(&config) < 0)
+					{
+						printf(" > Cannot read M33 configuration");
+						delay(1500000);
+						break;
+					}
 				}
 
 				sprintf(vshspeed, "Speed in XMB (currently: %d)", config.vshcpuspeed);
@@ -700,13 +640,13 @@ int main(void) {
 
 				result = doMenu(speeditems, 3, oldselection, "CPU Speed", 2, 7);
 
-				if (result != 0)
+				if (result > 0)
 				{
 					if (!configchanged)
 						configchanged = 1;
 				}
 
-				if(result == 0)
+				if(result == 0 || result == -1)
 				{
 					printf(" > Back..."); 
 					delay(1000000); 
@@ -715,32 +655,7 @@ int main(void) {
 
 				else if (result == 1)
 				{
-					if (config.vshcpuspeed == 0)
-					{
-						config.vshcpuspeed = 222;
-						config.vshbusspeed = 111;
-					}
-
-					else if (config.vshcpuspeed  == 222)
-					{
-						config.vshcpuspeed = 266;
-						config.vshbusspeed = 133;
-					}
-					else if (config.vshcpuspeed == 266)
-					{
-						config.vshcpuspeed = 300;
-						config.vshbusspeed = 150;
-					}
-					else if (config.vshcpuspeed  == 300)
-					{
-						config.vshcpuspeed = 333;
-						config.vshbusspeed = 166;
-					}
-					else if (config.vshcpuspeed  == 333)
-					{
-						config.vshcpuspeed = 0;
-						config.vshbusspeed = 0;
-					}
+					next_cpu_speed(&config.vshcpuspeed, &config.vshbusspeed);
 
 					sprintf(vshspeed, "Speed in XMB: %d", config.vshcpuspeed);
 					if (config.vshcpuspeed == 0)
@@ -754,32 +669,7 @@ int main(void) {
 				
 				else if (result == 2)
 				{
-					if (config.umdisocpuspeed == 0)
-					{
-						config.umdisocpuspeed = 222;
-						config.umdisobusspeed = 111;
-					}
-
-					else if (config.umdisocpuspeed  == 222)
-					{
-						config.umdisocpuspeed = 266;
-						config.umdisobusspeed = 133;
-					}
-					else if (config.umdisocpuspeed == 266)
-					{
-						config.umdisocpuspeed = 300;
-						config.umdisobusspeed = 150;
-					}
-					else if (config.umdisocpuspeed  == 300)
-					{
-						config.umdisocpuspeed = 333;
-						config.umdisobusspeed = 166;
-					}
-					else if (config.umdisocpuspeed  == 333)
-					{
-						config.umdisocpuspeed = 0;
-						config.umdisobusspeed = 0;
-					}
+					next_cpu_speed(&config.umdisocpuspeed, &config.umdisobusspeed);
 
 					sprintf(umdspeed, "Speed in UMD/ISO: %d", config.umdisocpuspeed);
 					if (config.umdisocpuspeed == 0)
@@ -1026,16 +916,92 @@ int main(void) {
 
 		else if(result == 7) 
 		{ 
+			if (recovery_exit_event >= 0 && usbStatus)
+			{
+				printf(" > Disable USB before exiting");
+				delay(1500000);
+				continue;
+			}
 			printf(" > Exiting recovery"); 
 			delay(700000); 
 			
-			if (configchanged) 
-				SE_SetConfig(&config); 			
+			if (configchanged && SE_SetConfig(&config) < 0)
+			{
+				printf(" > Cannot save M33 configuration");
+				delay(1500000);
+				continue;
+			}
 			
+			if (recovery_exit_event >= 0)
+			{
+				int result = sceKernelSetEventFlag(recovery_exit_event,
+					RECOVERY_EVENT_EXIT | (configchanged ? RECOVERY_EVENT_CONFIG_CHANGED : 0));
+				if (result < 0)
+				{
+					printf(" > Cannot return to XMB: 0x%08X", (unsigned int)result);
+					delay(1500000);
+					continue;
+				}
+				return 0;
+			}
 			sceKernelExitVSHVSH(NULL); 
 		}
 
 		scePowerTick(0);
+	}
+	return 0;
+}
+
+int module_start(SceSize args, void *argp)
+{
+	SceUID thread;
+	int result;
+
+	result = recovery_take_display(args, argp);
+	if (result < 0)
+		return result;
+	if (args == sizeof(RecoveryVshArgs) && argp &&
+	    memcmp(((RecoveryVshArgs *)argp)->magic, RECOVERY_VSH_ARG, sizeof(RECOVERY_VSH_ARG)) == 0)
+		recovery_exit_event = ((RecoveryVshArgs *)argp)->exit_event;
+	thread = sceKernelCreateThread("RecoveryThread", recovery_thread, 0x18, 0x4000, 0, NULL);
+	if (thread < 0)
+	{
+		recovery_release_display();
+		return thread;
+	}
+	result = sceKernelStartThread(thread, args, argp);
+	if (result < 0)
+	{
+		sceKernelDeleteThread(thread);
+		recovery_release_display();
+	}
+	else
+		recovery_thread_id = thread;
+	return result;
+}
+
+int module_stop(SceSize args, void *argp)
+{
+	SceUInt timeout = 2000000;
+	int result;
+	(void)args;
+	(void)argp;
+
+	if (recovery_thread_id >= 0)
+	{
+		result = sceKernelWaitThreadEnd(recovery_thread_id, &timeout);
+		if (result < 0)
+			return result;
+	}
+	result = recovery_release_display();
+	if (result < 0)
+		return result;
+	if (recovery_thread_id >= 0)
+	{
+		result = sceKernelDeleteThread(recovery_thread_id);
+		if (result < 0)
+			return result;
+		recovery_thread_id = -1;
 	}
 	return 0;
 }

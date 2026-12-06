@@ -22,7 +22,7 @@ int doMenu(char* picks[], int count, int selected, char* message, int x, int y) 
 		int i;
 		
 		setXY(0, 1);
-		setTextColor(RGB(0, 0, 128));
+		setTextColor(RGB(255, 0, 0));
 		printf(" Recovery mode\n");
 		/*setTextColor(RGB(216, 216, 216));
 		printf(" by harleyg\n\n");
@@ -33,14 +33,14 @@ int doMenu(char* picks[], int count, int selected, char* message, int x, int y) 
 			setXY(x, y+i);
 			if(picks[i] == 0) break;
 			if(selected == i) {
-				setTextColor(RGB(0, 0, 128));
+				setTextColor(RGB(255, 0, 0));
 				printf(" %s\n", picks[i]);
 			} else {
-				setTextColor(RGB(190, 190, 190));
+				setTextColor(RGB(255, 255, 255));
 				printf(" %s\n", picks[i]);
 			}
 		}
-		setTextColor(RGB(0, 0, 128));
+		setTextColor(RGB(255, 0, 0));
 		setXY(0, 20);
 		printf(" ------------------------------------------------------------------ \n\n");
 			

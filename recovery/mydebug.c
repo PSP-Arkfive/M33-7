@@ -11,6 +11,12 @@
 #include <pspge.h>
 #include <stdarg.h>
 #include <pspdebug.h>
+#include <pspkdebug.h>
+#include <pspkerror.h>
+#include <psperror.h>
+#include <string.h>
+
+#include "mydebug.h"
 
 #define PSP_SCREEN_WIDTH 480
 #define PSP_SCREEN_HEIGHT 272
@@ -19,11 +25,13 @@
 
 static int X = 0, Y = 0;
 static int MX=68, MY=34;
-static u32 bg_col = 0xFFFFFFFF, fg_col = 0;
+static u32 bg_col = 0xFF000000, fg_col = 0xFF0000FF;
 static u32* g_vram_base = (u32 *) 0x04000000;
 static int g_vram_offset = 0;
 
 static int init = 0;
+static SceUID overlay_memory = -1;
+static SceUID overlay_thread = -1;
 
 static void clear_screen(u32 color)
 {
@@ -38,6 +46,8 @@ static void clear_screen(u32 color)
 
 void myDebugScreenInit()
 {
+   if (overlay_memory >= 0)
+      return;
    X = Y = 0;
    /* Place vram in uncached memory */
    g_vram_base = (void *) (0x40000000 | (u32) sceGeEdramGetAddr());
@@ -46,6 +56,122 @@ void myDebugScreenInit()
    sceDisplaySetFrameBuf((void *) g_vram_base, PSP_LINE_SIZE, PSP_PIXEL_FORMAT, 1);
    clear_screen(bg_col);
    init = 1;
+}
+
+static int overlay_framebuffer(u32 **framebuffer, int *stride)
+{
+   int mode, width, height, format, result;
+   void *address = NULL;
+
+   result = sceDisplayGetMode(&mode, &width, &height);
+   if (result < 0)
+      return result;
+   if (width != PSP_SCREEN_WIDTH || height != PSP_SCREEN_HEIGHT)
+      return (int)SCE_ERROR_ERRNO_EINVAL;
+   result = sceDisplayGetFrameBuf(&address, stride, &format, PSP_DISPLAY_SETBUF_IMMEDIATE);
+   if (result < 0)
+      return result;
+   if (!address || *stride < PSP_SCREEN_WIDTH || format != PSP_PIXEL_FORMAT)
+      return (int)SCE_ERROR_ERRNO_EINVAL;
+   *framebuffer = (u32 *)((u32)address | 0x40000000);
+   return 0;
+}
+
+static int overlay_renderer(SceSize args, void *argp)
+{
+   int last_error = 0;
+   (void)args;
+   (void)argp;
+
+   while (1)
+   {
+      u32 *framebuffer;
+      int stride, y;
+      int result = sceDisplayWaitVblankStart();
+      if (result >= 0)
+         result = overlay_framebuffer(&framebuffer, &stride);
+      if (result < 0)
+      {
+         if (result != last_error)
+            Kprintf("Recovery overlay error: 0x%08X\n", (unsigned int)result);
+         last_error = result;
+         sceKernelDelayThread(16667);
+         continue;
+      }
+      last_error = 0;
+      for (y = 0; y < PSP_SCREEN_HEIGHT; y++)
+         memcpy(framebuffer + y * stride, g_vram_base + y * PSP_LINE_SIZE, PSP_SCREEN_WIDTH * sizeof(u32));
+   }
+   return 0;
+}
+
+int myDebugScreenStartOverlay(void)
+{
+   u32 *framebuffer;
+   int stride, result;
+
+   result = overlay_framebuffer(&framebuffer, &stride);
+   if (result < 0)
+      return result;
+   overlay_memory = sceKernelAllocPartitionMemory(PSP_MEMORY_PARTITION_KERNEL, "RecoveryScreen", PSP_SMEM_Low,
+                                                 PSP_LINE_SIZE * PSP_SCREEN_HEIGHT * sizeof(u32), NULL);
+   if (overlay_memory < 0)
+      return overlay_memory;
+   g_vram_base = sceKernelGetBlockHeadAddr(overlay_memory);
+   if (!g_vram_base)
+   {
+      myDebugScreenStopOverlay();
+      return (int)SCE_KERNEL_ERROR_NO_MEMORY;
+   }
+   X = Y = 0;
+   g_vram_offset = 0;
+   clear_screen(bg_col);
+   init = 1;
+   overlay_thread = sceKernelCreateThread("RecoveryDisplay", overlay_renderer, 0x10, 0x1000, 0, NULL);
+   if (overlay_thread < 0)
+   {
+      result = overlay_thread;
+      myDebugScreenStopOverlay();
+      return result;
+   }
+   result = sceKernelStartThread(overlay_thread, 0, NULL);
+   if (result < 0)
+   {
+      int cleanup = sceKernelDeleteThread(overlay_thread);
+      if (cleanup < 0)
+         Kprintf("Recovery display thread cleanup failed: 0x%08X\n", (unsigned int)cleanup);
+      overlay_thread = -1;
+      myDebugScreenStopOverlay();
+      return result;
+   }
+   return 0;
+}
+
+int myDebugScreenStopOverlay(void)
+{
+   int result;
+   if (overlay_thread >= 0)
+   {
+      result = sceKernelTerminateDeleteThread(overlay_thread);
+      if (result < 0)
+      {
+         Kprintf("Recovery display thread cleanup failed: 0x%08X\n", (unsigned int)result);
+         return result;
+      }
+      overlay_thread = -1;
+   }
+   if (overlay_memory >= 0)
+   {
+      result = sceKernelFreePartitionMemory(overlay_memory);
+      if (result < 0)
+      {
+         Kprintf("Recovery display memory cleanup failed: 0x%08X\n", (unsigned int)result);
+         return result;
+      }
+      overlay_memory = -1;
+   }
+   init = 0;
+   return 0;
 }
 
 void myDebugScreenSetBackColor(u32 colour)
