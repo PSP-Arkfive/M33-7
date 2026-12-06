@@ -16,6 +16,7 @@ BootLoadExConfig bleconf = {
         .BtcnfPathHandler = &BtcnfPathHandlerM33
     },
     .UnpackBootConfig = &UnpackBootConfigM33,
+    .extraPRXDecrypt = M33PRXDecrypt,
 };
 
 // Entry Point
