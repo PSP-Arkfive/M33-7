@@ -15,7 +15,12 @@ PSP_FW_VERSION=500
 
 LIBDIR = ../lib
 LDFLAGS = -nostartfiles -nodefaultlibs
-LIBS = -lpspkernel_500
+NO_FIXUP_IMPORTS=1
+
+all: postbuild
+
+postbuild: $(TARGET).prx
+	$(FIXUP) -m nidmap500.txt $(TARGET).prx
 
 PSPSDK=$(shell psp-config --pspsdk-path)
 include $(PSPSDK)/lib/build.mak
