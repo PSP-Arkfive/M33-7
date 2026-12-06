@@ -188,7 +188,7 @@ int LoadRebootex(u8 *dest, u32 destSize, const u8 *src, void *unk, void *unk2)
 		case 2: rebootex = g_rebootex; break;
 	}
 
-	sceKernelGzipDecompress((void *)0x88fc0000, 0x4000, rebootex_override ? rebootex_override : rebootex, 0);
+	sceKernelGzipDecompress((void *)0x88fc0000, REBOOTEX_MAX_SIZE, rebootex_override ? rebootex_override : rebootex, 0);
 	return reboot_decompress(dest, destSize, src, unk, unk2);
 }
 
