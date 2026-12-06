@@ -235,7 +235,7 @@ int menu_draw(void)
 			{
 				x = coords[3];
 			}
-			else if (max_menu == (TMENU_MAX-3))
+			else if (max_menu == RECOVERY_LAUNCH || max_menu == (TMENU_MAX-3))
 			{
 				x = coords[4];
 			}
