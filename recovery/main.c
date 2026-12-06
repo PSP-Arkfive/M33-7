@@ -15,7 +15,7 @@
 #include "menu.h"
 #include "conf.h"
 #include "display.h"
-#include "usb.h"
+#include "recovery_usb.h"
 #include "recovery_launch.h"
 #include <pspreg.h>
 
@@ -206,7 +206,7 @@ static int recovery_thread(SceSize args, void *argp) {
 		result = doMenu(items, 8, 0, mainmsg, 0, 7);
 		if(result == 0) {
 			int was_active = recovery_usb_active();
-			int usb_result = was_active ? recovery_usb_stop() : recovery_usb_start();
+			int usb_result = recovery_usb_toggle();
 			if (usb_result < 0)
 				printf(" > USB %s: 0x%08X", recovery_usb_error_step(), (unsigned int)usb_result);
 			else

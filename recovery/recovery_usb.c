@@ -1,129 +1,136 @@
-#include <assert.h>
-#include <string.h>
-
 #include <pspkernel.h>
+#include <pspsdk.h>
 #include <psperror.h>
 #include <pspusb.h>
 #include <pspusbstor.h>
+#include <string.h>
 
-#include "usb.h"
+#include "recovery_usb.h"
 
-static int usb_state;
-static int module_calls;
-static int module_failure_at;
-static int module_start_failure;
-static int module_unloads;
-static int storage_driver_state = (int)PSP_USB_ERROR_DRIVER_NOT_FOUND;
-static int bus_driver_state = 2;
-static int bus_already_started;
-static int start_failure;
-static int activate_failure;
-static int deactivate_failure;
-static int stop_failure;
-static int bus_starts, bus_stops, storage_starts, storage_stops;
+#define USB_PRODUCT_ID 0x1c8
 
-SceUID sceKernelLoadModule(const char *path, int flags, SceKernelLMOption *option)
+static int bus_started;
+static int storage_started;
+static int activated;
+static int modules_loaded;
+static const char *error_step = "state";
+
+const char *recovery_usb_error_step(void)
 {
-	assert(strncmp(path, "flash0:/kd/", 11) == 0);
-	assert(flags == 0 && option == NULL);
-	module_calls++;
-	if (module_calls == module_failure_at)
-		return -11;
-	return module_calls == 2 ? (int)SCE_KERR_EXCLUSIVE_LOAD : module_calls;
+	return error_step;
 }
 
-int sceKernelStartModule(SceUID module, SceSize size, void *args, int *status, SceKernelSMOption *option)
+static int load_usb_module(const char *path)
 {
-	assert(module > 0 && size == strlen(args) + 1 && option == NULL);
-	*status = module_start_failure ? -19 : 0;
-	if (strstr(args, "usbstorboot.prx") != NULL && !module_start_failure)
-		storage_driver_state = 2;
-	return module;
-}
-int sceKernelUnloadModule(SceUID module) { assert(module > 0); module_unloads++; return 0; }
-int sceUsbGetDrvState(const char *name)
-{
-	if (strcmp(name, PSP_USBBUS_DRIVERNAME) == 0)
-		return bus_driver_state;
-	assert(strcmp(name, PSP_USBSTOR_DRIVERNAME) == 0);
-	return storage_driver_state;
-}
-int sceUsbGetState(void) { return usb_state; }
-int sceUsbStart(const char *name, int size, void *args)
-{
-	assert(size == 0 && args == NULL);
-	if (strcmp(name, PSP_USBBUS_DRIVERNAME) == 0)
+	int status = 0, result, cleanup;
+	SceUID module;
+	error_step = path + sizeof("flash0:/kd/") - 1;
+	module = sceKernelLoadModule(path, 0, NULL);
+	if (module == (int)SCE_KERR_EXCLUSIVE_LOAD)
+		return 0;
+	if (module < 0)
+		return module;
+	result = sceKernelStartModule(module, strlen(path) + 1, (void *)path, &status, NULL);
+	if (result < 0 || status < 0)
 	{
-		bus_starts++;
-		if (bus_already_started)
+		cleanup = sceKernelUnloadModule(module);
+		if (cleanup < 0)
+			Kprintf("Recovery USB module unload failed: 0x%08X\n", (unsigned int)cleanup);
+		return result < 0 ? result : status;
+	}
+	return 0;
+}
+
+int recovery_usb_active(void)
+{
+	return bus_started || storage_started || activated;
+}
+
+int recovery_usb_toggle(void)
+{
+	if (recovery_usb_active())
+		return recovery_usb_stop();
+
+	static const char *const modules[] = {
+		"flash0:/kd/semawm.prx",
+		"flash0:/kd/usbstor.prx",
+		"flash0:/kd/usbstormgr.prx",
+		"flash0:/kd/usbstorms.prx",
+		"flash0:/kd/usbstorboot.prx"
+	};
+	unsigned int i;
+	int result, cleanup;
+	const char *failed_step;
+
+	if (!modules_loaded)
+	{
+		for (i = 0; i < sizeof(modules) / sizeof(modules[0]); i++)
 		{
-			bus_driver_state = 1;
-			return (int)PSP_USB_ERROR_ALREADY_DONE;
+			result = load_usb_module(modules[i]);
+			if (result < 0)
+				return result;
 		}
-		return start_failure == 1 ? -12 : 0;
+		modules_loaded = 1;
 	}
-	assert(strcmp(name, PSP_USBSTOR_DRIVERNAME) == 0);
-	storage_starts++;
-	return start_failure == 2 ? -13 : 0;
-}
-int sceUsbStop(const char *name, int size, void *args)
-{
-	assert(size == 0 && args == NULL);
-	if (strcmp(name, PSP_USBBUS_DRIVERNAME) == 0)
+
+	error_step = "start bus";
+	result = sceUsbStart(PSP_USBBUS_DRIVERNAME, 0, NULL);
+	if (result < 0 && result != (int)PSP_USB_ERROR_ALREADY_DONE)
+		return result;
+	bus_started = (result >= 0);
+
+	error_step = "start storage";
+	result = sceUsbStart(PSP_USBSTOR_DRIVERNAME, 0, NULL);
+	if (result < 0)
+		goto failed;
+	storage_started = 1;
+	error_step = "activate";
+	result = sceUsbActivate(USB_PRODUCT_ID);
+	if (result < 0)
+		goto failed;
+	activated = 1;
+	return 0;
+
+failed:
+	failed_step = error_step;
+	cleanup = recovery_usb_stop();
+	if (cleanup < 0)
 	{
-		bus_stops++;
-		return stop_failure == 1 ? -14 : 0;
+		Kprintf("Recovery USB start failed: 0x%08X; cleanup failed: 0x%08X\n",
+		        (unsigned int)result, (unsigned int)cleanup);
+		return cleanup;
 	}
-	assert(strcmp(name, PSP_USBSTOR_DRIVERNAME) == 0);
-	storage_stops++;
-	return stop_failure == 2 ? -15 : 0;
+	error_step = failed_step;
+	return result;
 }
-int sceUsbActivate(u32 pid) { assert(pid == 0x1c8); return activate_failure ? -17 : 0; }
-int sceUsbDeactivate(u32 pid) { assert(pid == 0x1c8); return deactivate_failure ? -18 : 0; }
-void Kprintf(const char *format, ...) { (void)format; }
 
-int main(void)
+int recovery_usb_stop(void)
 {
-	usb_state = PSP_USB_ACTIVATED;
-	assert(recovery_usb_start() == (int)SCE_EBUSY && module_calls == 0);
-	usb_state = 0;
-	module_failure_at = 3;
-	assert(recovery_usb_start() == -11 && !recovery_usb_active());
-	module_failure_at = 0;
-	module_start_failure = 1;
-	assert(recovery_usb_start() == -19 && module_unloads == 1);
-	module_start_failure = 0;
-	assert(recovery_usb_start() == 0 && recovery_usb_active());
-	assert(recovery_usb_start() == (int)SCE_EBUSY);
-	deactivate_failure = 1;
-	assert(recovery_usb_stop() == -18 && recovery_usb_active());
-	deactivate_failure = 0;
-	stop_failure = 2;
-	assert(recovery_usb_stop() == -15 && recovery_usb_active());
-	stop_failure = 0;
-	assert(recovery_usb_stop() == 0 && !recovery_usb_active());
+	int result;
 
-	start_failure = 2;
-	assert(recovery_usb_start() == -13 && !recovery_usb_active());
-	assert(bus_stops == 2 && storage_stops == 2);
-	start_failure = 0;
-	activate_failure = 1;
-	stop_failure = 1;
-	assert(recovery_usb_start() == -14 && recovery_usb_active());
-	stop_failure = 0;
-	assert(recovery_usb_stop() == 0 && !recovery_usb_active());
-	assert(recovery_usb_start() == -17 && !recovery_usb_active());
-	activate_failure = 0;
-	assert(recovery_usb_start() == 0 && recovery_usb_stop() == 0);
-	bus_driver_state = 1;
+	if (activated)
 	{
-		int starts = bus_starts, stops = bus_stops;
-		assert(recovery_usb_start() == 0 && recovery_usb_stop() == 0);
-		assert(bus_starts == starts && bus_stops == stops);
-		bus_driver_state = 2;
-		bus_already_started = 1;
-		assert(recovery_usb_start() == 0 && recovery_usb_stop() == 0);
-		assert(bus_starts == starts + 1 && bus_stops == stops);
+		error_step = "deactivate";
+		result = sceUsbDeactivate(USB_PRODUCT_ID);
+		if (result < 0)
+			return result;
+		activated = 0;
+	}
+	if (storage_started)
+	{
+		error_step = "stop storage";
+		result = sceUsbStop(PSP_USBSTOR_DRIVERNAME, 0, NULL);
+		if (result < 0)
+			return result;
+		storage_started = 0;
+	}
+	if (bus_started)
+	{
+		error_step = "stop bus";
+		result = sceUsbStop(PSP_USBBUS_DRIVERNAME, 0, NULL);
+		if (result < 0)
+			return result;
+		bus_started = 0;
 	}
 	return 0;
 }

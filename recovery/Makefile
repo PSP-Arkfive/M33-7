@@ -1,5 +1,5 @@
 TARGET = recovery
-OBJS = main.o menu.o mydebug.o conf.o display.o usb.o
+OBJS = main.o menu.o mydebug.o conf.o display.o recovery_usb.o
 
 INCDIR = ../include
 
