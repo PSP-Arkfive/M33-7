@@ -16,6 +16,7 @@ _pkg:
 _prep:
 	mkdir -p dist/flash0/kd/
 	mkdir -p dist/flash0/vsh/module
+	$(MAKE) -C psp-packer_m33
 
 _btcnf:
 	$(PY) $(BUILDTOOLS)/btcnf.py build bootcnf/pspbtcnf_umd.txt 0x05000010
@@ -34,19 +35,19 @@ _btcnf:
 
 _galaxy:
 	make -C galaxy
-	$(PY) $(PSPGZ) dist/flash0/kd/galaxy.prx $(KHDR) galaxy/galaxy.prx M33GalaxyController 0x1007
+	psp-packer_m33/psp-packer galaxy/galaxy.prx dist/flash0/kd/galaxy.prx
 
 _idcanager:
 	make -C idcanager
-	$(PY) $(PSPGZ) dist/flash0/kd/idcanager.prx $(KHDR) idcanager/idcanager.prx M33IdCanager_Driver 0x1007
+	psp-packer_m33/psp-packer idcanager/idcanager.prx dist/flash0/kd/idcanager.prx
 
 _march33:
 	make -C march33
-	$(PY) $(PSPGZ) dist/flash0/kd/march33.prx $(KHDR) march33/march33.prx pspMarch33_Driver 0x1007
+	psp-packer_m33/psp-packer march33/march33.prx dist/flash0/kd/march33.prx
 
 _popcorn:
 	make -C popcorn
-	$(PY) $(PSPGZ) dist/flash0/kd/popcorn.prx $(KHDR) popcorn/popcorn.prx M33PopcornManager 0x1007
+	psp-packer_m33/psp-packer popcorn/popcorn.prx dist/flash0/kd/popcorn.prx
 
 _satelite:
 	make -C satelite
@@ -58,20 +59,21 @@ _rebootex:
 
 _systemctrl: _rebootex
 	make -C systemctrl
-	$(PY) $(PSPGZ) dist/flash0/kd/systemctrl.prx $(KHDR) systemctrl/systemctrl.prx SystemControl 0x1007
+	psp-packer_m33/psp-packer systemctrl/systemctrl.prx dist/flash0/kd/systemctrl.prx
 
 _vshctrl:
 	make -C vshctrl
-	$(PY) $(PSPGZ) dist/flash0/kd/vshctrl.prx $(KHDR) vshctrl/vshctrl.prx VshControl 0x1007
+	psp-packer_m33/psp-packer vshctrl/vshctrl.prx dist/flash0/kd/vshctrl.prx
 
 _recovery:
 	make -C recovery
-	$(PY) $(PSPGZ) dist/flash0/vsh/module/recovery.prx $(KHDR) recovery/recovery.prx M33Recovery 0x1000
+	psp-packer_m33/psp-packer recovery/recovery.prx dist/flash0/vsh/module/recovery.prx
 
 clean:
 	rm -rf dist
 	rm -f bootcnf/*.bin
 	rm -f systemctrl/rebootex.h
+	make -C psp-packer_m33 clean
 	make -C galaxy clean
 	make -C idcanager clean
 	make -C march33 clean
