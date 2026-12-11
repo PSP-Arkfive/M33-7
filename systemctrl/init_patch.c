@@ -1,4 +1,5 @@
 #include <pspsdk.h>
+#include <fwoffsets.h>
 #include <pspkernel.h>
 #include <systemctrl.h>
 #include <systemctrl_se.h>
@@ -370,7 +371,7 @@ int sctrlKernelSetInitMode(int mode)
 
 int sctrlHENRegisterHomebrewLoader(void *func)
 {
-	MAKE_JUMP(initcontrol.text_addr + 0x1B18, (u32) func);
+	MAKE_JUMP(initcontrol.text_addr + FWOFS(0x1B18, 0x1B38), (u32) func);
 	ClearCaches();
 
 	return 0;
@@ -414,15 +415,15 @@ int PatchInit(int (* module_bootstart)(SceSize, BootInfo *), BootInfo *bootinfo)
 
 	initcontrol.text_addr = text_addr;
 	initcontrol.bootinfo = bootinfo;
-	initcontrol.apitype = (int *)(text_addr + 0x22B0);
-	initcontrol.filename = (char **)(text_addr + 0x22D4);
-	initcontrol.mode = (int *)(text_addr + 0x2424);
-	initcontrol.powerlock_count = (int *)(text_addr + 0x2428);
+	initcontrol.apitype = (int *)(text_addr + FWOFS(0x22B0, 0x23B0));
+	initcontrol.filename = (char **)(text_addr + FWOFS(0x22D4, 0x23D4));
+	initcontrol.mode = (int *)(text_addr + FWOFS(0x2424, 0x2524));
+	initcontrol.powerlock_count = (int *)(text_addr + FWOFS(0x2428, 0x2528));
 	initcontrol.FreeUnkParamAndModuleInfo = (void *)(text_addr + 0x154C);
 	initcontrol.FreeParamsAndBootInfo = (void *)(text_addr + 0x164C);
 	initcontrol.ProcessCallbacks = (void *)(text_addr + 0x13D4);
 
-	MAKE_JUMP(text_addr + 0x1B20, sceKernelStartModulePatched);
+	MAKE_JUMP(text_addr + FWOFS(0x1B20, 0x1B40), sceKernelStartModulePatched);
 	ClearCaches();
 
 	return module_bootstart(4, bootinfo);

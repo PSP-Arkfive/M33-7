@@ -11,7 +11,8 @@ PRX_EXPORTS = exports.exp
 
 USE_KERNEL_LIBC = 1
 USE_KERNEL_LIBS = 1
-PSP_FW_VERSION = 500
+FW ?= 500
+PSP_FW_VERSION = $(FW)
 
 LIBDIR = ../lib
 LIBS = -lpspsystemctrl_kernel -lpsprtc_driver -lpspusb_driver -lpspusbdevice_driver -lpsppower_driver -lpspkernel

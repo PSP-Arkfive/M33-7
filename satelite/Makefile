@@ -11,7 +11,8 @@ PRX_EXPORTS = exports.exp
 
 USE_USER_LIBS = 1
 USE_PSPSDK_LIBC=1
-PSP_FW_VERSION = 500
+FW ?= 500
+PSP_FW_VERSION = $(FW)
 
 LIBDIR = ../lib
 LIBS = -lpspsystemctrl_user -lpspvshctrl -lpspkubridge -lansic -lpsppower

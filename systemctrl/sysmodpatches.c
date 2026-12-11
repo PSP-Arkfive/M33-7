@@ -1,4 +1,5 @@
 #include <pspsdk.h>
+#include <fwoffsets.h>
 #include <pspkernel.h>
 #include <pspinit.h>
 #include <pspcrypt.h>
@@ -101,8 +102,8 @@ void PatchUmdCache(u32 text_addr)
 		if (sceKernelBootFrom() == PSP_BOOT_MS)
 		{
 			// Make umdcache exit inmediately so it doesn't alloc memory
-			_sw(0x03E00008, text_addr + 0xB94);
-			_sw(0x24020001, text_addr + 0xB98);
+			_sw(0x03E00008, text_addr + FWOFS(0xB94, 0xD00));
+			_sw(0x24020001, text_addr + FWOFS(0xB98, 0xD04));
 
 			ClearCaches();
 
@@ -196,16 +197,16 @@ int LoadRebootex(u8 *dest, u32 destSize, const u8 *src, void *unk, void *unk2)
 
 void PatchLoadExec(u32 text_addr)
 {
-	MAKE_CALL(text_addr + 0x27DC, LoadRebootex);
-	_sw(0x3C0188fc, text_addr + 0x2820);
+	MAKE_CALL(text_addr + FWOFS(0x27DC, 0x2898), LoadRebootex);
+	_sw(0x3C0188fc, text_addr + FWOFS(0x2820, 0x28DC));
 
 	// Allow LoadExecVSH in whatever user level
-	_sw(0x1000000b, text_addr + 0x1EA8);
-	_sw(0, text_addr + 0x1EE8);
+	_sw(0x1000000b, text_addr + FWOFS(0x1EA8, 0x1F8C));
+	_sw(0, text_addr + FWOFS(0x1EE8, 0x1FCC));
 
 	// Allow ExitVSHVSH in whatever user level
-	_sw(0x10000008, text_addr + 0x1494);
-	_sw(0, text_addr + 0x14C8);
+	_sw(0x10000008, text_addr + FWOFS(0x1494, 0x1550));
+	_sw(0, text_addr + FWOFS(0x14C8, 0x1584));
 
 	reboot_decompress = (void *)(text_addr);
 }
@@ -276,17 +277,17 @@ void PatchInitLoadExecAndMediaSync(u32 text_addr)
 		{
 			// Patch mediasync (avoid error 0x80120005 old sfo error)
 			// Make return 0, move s0, zero
-			_sw(0x00008021, text_addr + 0x628);
+			_sw(0x00008021, text_addr + FWOFS(0x628, 0x68C));
 
 			// Avoid direct elf (no pbp) error (for eLoader plugin)
 			// mov s0, zero
-			_sw(0x00008021, text_addr + 0x528);
+			_sw(0x00008021, text_addr + FWOFS(0x528, 0x58C));
 
 			if (sceKernelGetModel() != 0)
 			{
 				// Patch for slim large memory check
-				MAKE_CALL(text_addr + 0x61C, CheckSfoPatched);
-				CheckSfo = (void *)(text_addr + 0x860);
+				MAKE_CALL(text_addr + FWOFS(0x61C, 0x680), CheckSfoPatched);
+				CheckSfo = (void *)(text_addr + FWOFS(0x860, 0x8C4));
 			}
 
 			ClearCaches();

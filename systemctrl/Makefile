@@ -11,7 +11,8 @@ PRX_EXPORTS = exports.exp
 
 USE_KERNEL_LIBC=1
 USE_KERNEL_LIBS=1
-PSP_FW_VERSION=500
+FW ?= 500
+PSP_FW_VERSION = $(FW)
 
 LIBDIR = ../lib
 LDFLAGS = -nostartfiles -nodefaultlibs
@@ -20,7 +21,7 @@ NO_FIXUP_IMPORTS=1
 all: postbuild
 
 postbuild: $(TARGET).prx
-	$(FIXUP) -m nidmap500.txt $(TARGET).prx
+	$(FIXUP) -m nidmap$(FW).txt $(TARGET).prx
 
 PSPSDK=$(shell psp-config --pspsdk-path)
 include $(PSPSDK)/lib/build.mak

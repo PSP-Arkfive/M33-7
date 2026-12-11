@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <fwoffsets.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -15,6 +16,7 @@
 #include <psppower.h>
 #include <pspsyscon.h>
 #include <pspusbdevice.h>
+#include <psperror.h>
 
 #include <umd9660_driver.h>
 #include <isofs_driver.h>
@@ -57,48 +59,44 @@ int LoadExecVSHCommonPatched(int apitype, char *file, struct SceKernelLoadExecVS
 	int k1 = pspSdkSetK1(0);
 
 	sctrlSESetUmdFile("");
+	sctrlSESetBootConfFileIndex(BOOT_MODE_NORMAL);
 
-	int index = GetIsoIndex(file);
+	int index = file ? GetIsoIndex(file) : -1;
 
 	if (index >= 0)
 	{
-		if (config.executebootbin)
-		{
-			strcpy(file, BOOT_BIN);
-			param->args = strlen(BOOT_BIN)+1;
-		}
-		else
-		{
-			strcpy(file, EBOOT_BIN);
-			param->args = strlen(EBOOT_BIN)+1;
-		}
-
-		param->argp = file;
-		sctrlSESetUmdFile(virtualpbp_getfilename(index));
+		const char *isofile = virtualpbp_getfilename(index);
+		const char *bootfile = config.executebootbin ? BOOT_BIN : EBOOT_BIN;
+		param->args = strlen(bootfile) + 1;
+		param->argp = (void *)bootfile;
+		sctrlSESetUmdFile(isofile);
 
 		if (config.umdmode == MODE_MARCH33)
 		{
-			sctrlSESetBootConfFileIndex(1);
+			sctrlSESetBootConfFileIndex(BOOT_MODE_MARCH33);
 		}
 		else if (config.umdmode == MODE_NP9660)
 		{
-			sctrlSESetBootConfFileIndex(2);
+			sctrlSESetBootConfFileIndex(BOOT_MODE_NP9660);
+		}
+		else
+		{
+			sctrlSESetBootConfFileIndex(BOOT_MODE_NORMAL);
 		}
 
 		pspSdkSetK1(k1);
-		return sctrlKernelLoadExecVSHWithApitype(0x120, file, param);
+		return sctrlKernelLoadExecVSHWithApitype(0x120, bootfile, param);
 	}
 
-	else if (strstr(file, "EBOOT.BIN"))
+	else if (file && param && strstr(file, "EBOOT.BIN"))
 	{
 		if (config.executebootbin)
 		{
-			strcpy(file, BOOT_BIN);
+			file = BOOT_BIN;
 			param->argp = file;
+			param->args = strlen(file) + 1;
 		}
 	}
-
-	param->args = strlen(param->argp) + 1; // update length
 
 	pspSdkSetK1(k1);
 
@@ -369,15 +367,15 @@ void PatchVshMain(u32 text_addr)
 	// Allow old sfo's.
 	if (sctrlHENIsTestingTool())
 	{
-		_sw(NOP, text_addr + 0xF1EC);
-		_sw(NOP, text_addr + 0xF1F4);
-		_sw(0x10000023, text_addr + 0xFAB4);
+		_sw(NOP, text_addr + FWOFS(0xF1EC, 0xFA4C));
+		_sw(NOP, text_addr + FWOFS(0xF1F4, 0xFA54));
+		_sw(0x10000023, text_addr + FWOFS(0xFAB4, 0x10314));
 	}
 	else
 	{
-		_sw(NOP, text_addr + 0xEE30);
-		_sw(NOP, text_addr + 0xEE38);
-		_sw(0x10000023, text_addr + 0xF0D8);
+		_sw(NOP, text_addr + FWOFS(0xEE30, 0xF690));
+		_sw(NOP, text_addr + FWOFS(0xEE38, 0xF698));
+		_sw(0x10000023, text_addr + FWOFS(0xF0D8, 0xF938));
 	}
 
 	IoPatches();
@@ -434,7 +432,7 @@ void PatchVshMain(u32 text_addr)
 	ClearCaches();
 }
 
-wchar_t verinfo[] = L"5.00 M33  ";
+wchar_t verinfo[] = L"" FW_VERSION_STR " M33  ";
 void PatchSysconfPlugin(u32 text_addr)
 {
 	int version = sctrlSEGetVersion() & 0xF;
@@ -444,12 +442,12 @@ void PatchSysconfPlugin(u32 text_addr)
 		((char *)verinfo)[18] = '1' + version;
 	}
 
-	u32 version_text = text_addr + 0x23DE0;
+	u32 version_text = text_addr + FWOFS(0x23DE0, 0x235D4);
 
 	// lui v0, addrhigh
-	_sw(0x3c020000 | (version_text >> 16), text_addr + 0x15EE0);
+	_sw(0x3c020000 | (version_text >> 16), text_addr + FWOFS(0x15EE0, 0x15D74));
 	// ori v0, v0, addrlow
-	_sw(0x34420000 | (version_text & 0xFFFF), text_addr + 0x15EE4);
+	_sw(0x34420000 | (version_text & 0xFFFF), text_addr + FWOFS(0x15EE4, 0x15D78));
 
 	memcpy((void *) version_text, verinfo, sizeof(verinfo));
 
@@ -459,20 +457,20 @@ void PatchSysconfPlugin(u32 text_addr)
 void PatchMsVideoMainPlugin(u32 text_addr)
 {
 	// Patch resolution limit to 130560 pixels (480x272)
-	_sh(0xfe00, text_addr+0x2F3E4);
-	_sh(0xfe00, text_addr+0x2F46C);
-	_sh(0xfe00, text_addr+0x31B88);
-	_sh(0xfe00, text_addr+0x31BFC);
-	_sh(0xfe00, text_addr+0x31D08);
-	_sh(0xfe00, text_addr+0x377A4);
-	_sh(0xfe00, text_addr+0x5EB20);
+	_sh(0xfe00, text_addr+FWOFS(0x2F3E4, 0x2F77C));
+	_sh(0xfe00, text_addr+FWOFS(0x2F46C, 0x2F804));
+	_sh(0xfe00, text_addr+FWOFS(0x31B88, 0x32118));
+	_sh(0xfe00, text_addr+FWOFS(0x31BFC, 0x3218C));
+	_sh(0xfe00, text_addr+FWOFS(0x31D08, 0x32278));
+	_sh(0xfe00, text_addr+FWOFS(0x377A4, 0x37EA8));
+	_sh(0xfe00, text_addr+FWOFS(0x5EB20, 0x5F20C));
 
 	// Patch bitrate limit 768+2 (increase to 16384+2)
-	_sh(0x4003, text_addr+0x31B24);
-	_sh(0x4003, text_addr+0x31BB0);
+	_sh(0x4003, text_addr+FWOFS(0x31B24, 0x320B4));
+	_sh(0x4003, text_addr+FWOFS(0x31BB0, 0x32140));
 
 	// Patch bitrate limit 4000 (increase to 16384+2)
-	_sh(0x4003, text_addr+0x373BC);
+	_sh(0x4003, text_addr+FWOFS(0x373BC, 0x37AC0));
 
 	ClearCaches();
 }
@@ -482,29 +480,29 @@ void PatchGamePlugin(u32 text_addr)
 	if (sctrlHENIsTestingTool())
 	{
 		// New Patch (3.71+)
-		_sw(0x03e00008, text_addr + 0x14140);
-		_sw(0x00001021, text_addr + 0x14144);
+		_sw(0x03e00008, text_addr + FWOFS(0x14140, 0x15E60));
+		_sw(0x00001021, text_addr + FWOFS(0x14144, 0x15E64));
 
 		if (config.hidepics)
 		{
 			// Hide pic0.png+pic1.png
 			// mov v0, v1
-			_sw(0x00601021, text_addr + 0x12120);
-			_sw(0x00601021, text_addr + 0x1212C);
+			_sw(0x00601021, text_addr + FWOFS(0x12120, 0x1338C));
+			_sw(0x00601021, text_addr + FWOFS(0x1212C, 0x13398));
 		}
 	}
 	else
 	{
 		// New Patch (3.71+)
-		_sw(0x03e00008, text_addr+0x11764);
-		_sw(0x00001021, text_addr+0x11768);
+		_sw(0x03e00008, text_addr+FWOFS(0x11764, 0x129D0));
+		_sw(0x00001021, text_addr+FWOFS(0x11768, 0x129D4));
 
 		if (config.hidepics)
 		{
 			// Hide pic0.png+pic1.png
 			// mov v0, v1
-			_sw(0x00601021, text_addr+0xF7A8);
-			_sw(0x00601021, text_addr+0xF7B4);
+			_sw(0x00601021, text_addr+FWOFS(0xF7A8, 0x10A14));
+			_sw(0x00601021, text_addr+FWOFS(0xF7B4, 0x10A20));
 		}
 	}
 
@@ -547,10 +545,10 @@ int module_start(SceSize args, void *argp)
 {
 	SceModule *mod = sceKernelFindModuleByName("sceLoadExec");
 
-	MAKE_CALL(mod->text_addr + 0x17FC, LoadExecVSHCommonPatched);
-	MAKE_CALL(mod->text_addr + 0x1824, LoadExecVSHCommonPatched);
-	MAKE_CALL(mod->text_addr + 0x1974, LoadExecVSHCommonPatched);
-	MAKE_CALL(mod->text_addr + 0x199C, LoadExecVSHCommonPatched);
+	MAKE_CALL(mod->text_addr + FWOFS(0x17FC, 0x18B8), LoadExecVSHCommonPatched);
+	MAKE_CALL(mod->text_addr + FWOFS(0x1824, 0x18E0), LoadExecVSHCommonPatched);
+	MAKE_CALL(mod->text_addr + FWOFS(0x1974, 0x1A30), LoadExecVSHCommonPatched);
+	MAKE_CALL(mod->text_addr + FWOFS(0x199C, 0x1A58), LoadExecVSHCommonPatched);
 
 	PatchSyscall(FindProc("sceRTC_Service", "sceRtc", 0xE7C27D1B), sceRtcGetCurrentClockLocalTimePatched);
 

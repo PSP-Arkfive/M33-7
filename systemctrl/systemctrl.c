@@ -1,4 +1,5 @@
 #include <pspsdk.h>
+#include <fwoffsets.h>
 #include <pspkernel.h>
 #include <pspthreadman_kernel.h>
 #include <psploadcore.h>
@@ -33,8 +34,8 @@ int sctrlKernelSetDevkitVersion(int version)
 	int high = version >> 16;
 	int low = version & 0xFFFF;
 
-	_sh(high, 0x880112F4);
-	_sh(low, 0x880112FC);
+	_sh(high, FWOFS(0x880112F4, 0x880111B0));
+	_sh(low, FWOFS(0x880112FC, 0x880111B8));
 
 	ClearCaches();
 
@@ -120,7 +121,7 @@ int sctrlKernelLoadExecVSHWithApitype(int apitype, const char *file, struct SceK
 {
 	int k1 = pspSdkSetK1(0);
 	SceModule *mod = sceKernelFindModuleByName("sceLoadExec");
-	int (* LoadExecVSH)(int apitype, const char *file, struct SceKernelLoadExecVSHParam *param, int unk2) = (void *)(mod->text_addr + 0x1E58);
+	int (* LoadExecVSH)(int apitype, const char *file, struct SceKernelLoadExecVSHParam *param, int unk2) = (void *)(mod->text_addr + FWOFS(0x1E58, 0x1F3C));
 	int res = LoadExecVSH(apitype, file, param, 0x10000);
 	pspSdkSetK1(k1);
 

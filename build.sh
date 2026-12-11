@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+workdir=$(mktemp -d "${TMPDIR:-/tmp}/m33-build.XXXXXXXX")
+trap 'rm -rf -- "$workdir"' EXIT
+
+mkdir -p "$workdir/source" "$workdir/packages"
+tar -C "$root" --exclude=./.git --exclude=./dist -cf - . |
+    tar -C "$workdir/source" -xf -
+cd "$workdir/source"
+
+for firmware in 500 550; do
+    echo "Building M33 for firmware $firmware"
+    make clean
+    make "FW=$firmware"
+    test -s "dist/FLASH${firmware}.M33"
+    cp "dist/FLASH${firmware}.M33" "$workdir/packages/"
+done
+
+mkdir -p "$root/dist"
+for firmware in 500 550; do
+    cp "$workdir/packages/FLASH${firmware}.M33" "$root/dist/"
+done
+echo "M33 packages written to $root/dist"

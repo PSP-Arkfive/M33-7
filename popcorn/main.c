@@ -1,4 +1,5 @@
 #include <pspsdk.h>
+#include <fwoffsets.h>
 #include <pspkernel.h>
 #include <pspdebug.h>
 #include <psputilsforkernel.h>
@@ -85,20 +86,20 @@ int OnModuleStart(SceModule *mod)
 	{
 		// New patch hash check (3.71+)
 		// Nullify comparison with 0 (0 = bad here)
-		_sw(0x5000FFE3, mod->text_addr + 0xE9AC);
+		_sw(0x5000FFE3, mod->text_addr + FWOFS(0xE9AC, 0xE8D4));
 
 		// Use our decompression function
-		u32 x = _lw(mod->text_addr + 0x16A08);
-		_sw(x, mod->text_addr + 0xE90C);
+		u32 x = _lw(mod->text_addr + FWOFS(0x16A08, 0x16C28));
+		_sw(x, mod->text_addr + FWOFS(0xE90C, 0xE834));
 
-		_sw(0, mod->text_addr + 0x190A8); // load whatever document.dat
+		_sw(0, mod->text_addr + FWOFS(0x190A8, 0x1FB6C)); // load whatever document.dat
 
 		// New patch in 3.80+. Not 80x80 icons crashes pops
 		// li a1, sizeof(icon)
 		if (use_dracula)
 		{
-			_sw(0x24050000 | sizeof(icon), mod->text_addr + 0x2734C);
-			_sw(x, mod->text_addr + 0x27378);
+			_sw(0x24050000 | sizeof(icon), mod->text_addr + FWOFS(0x2734C, 0x30704));
+			_sw(x, mod->text_addr + FWOFS(0x27378, 0x30730));
 		}
 
 		ClearCaches();
@@ -270,7 +271,7 @@ int module_start(SceSize args, void *argp)
 
 	_sw(0, mod->text_addr + 0x158C);
 
-	REDIRECT_FUNCTION(mod->text_addr + 0x162C, scePopsManExitVSHKernelPatched);
+	REDIRECT_FUNCTION(mod->text_addr + FWOFS(0x162C, 0x1660), scePopsManExitVSHKernelPatched);
 	REDIRECT_FUNCTION(mod->text_addr + 0x6A8, OpenEncryptedPatched);
 	REDIRECT_FUNCTION(mod->text_addr + 0xCA0, OpenEncryptedPatched);
 
@@ -284,7 +285,7 @@ int module_start(SceSize args, void *argp)
 	_sw(0, mod->text_addr + 0x1354);
 
 	// New patch since 3.90, to patch sound issue in Castlevania
-	REDIRECT_FUNCTION(mod->text_addr + 0x2788, sceIoReadPatched);
+	REDIRECT_FUNCTION(mod->text_addr + FWOFS(0x2788, 0x2810), sceIoReadPatched);
 
 	ClearCaches();
 

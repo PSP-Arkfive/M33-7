@@ -6,6 +6,8 @@ PRX_EXPORTS=exports.exp
 
 USE_KERNEL_LIBC = 1
 USE_KERNEL_LIBS=1
+FW ?= 500
+PSP_FW_VERSION = $(FW)
 
 INCDIR = ../include
 CFLAGS = -O2 -G0 -Wall -fno-pic
