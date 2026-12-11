@@ -433,23 +433,30 @@ void PatchVshMain(u32 text_addr)
 }
 
 wchar_t verinfo[] = L"" FW_VERSION_STR " M33  ";
+wchar_t verinfo_tt[] = L"" FW_VERSION_STR " TestingTool M33  ";
 void PatchSysconfPlugin(u32 text_addr)
 {
 	int version = sctrlSEGetVersion() & 0xF;
+	int tt = sctrlHENIsTestingTool();
+	wchar_t *info = tt ? verinfo_tt : verinfo;
+
 	if (version)
 	{
-		((char *)verinfo)[16] = '-';
-		((char *)verinfo)[18] = '1' + version;
+		((char *)info)[tt ? 40 : 16] = '-';
+		((char *)info)[tt ? 42 : 18] = '1' + version;
 	}
 
-	u32 version_text = text_addr + FWOFS(0x23DE0, 0x235D4);
+	// Testing Tool sysconf has the version string and its reference at different offsets (5.02 TT)
+	u32 version_text = text_addr + (tt ? 0x24D0C : FWOFS(0x23DE0, 0x235D4));
+	u32 lui_ofs = tt ? 0x16EB4 : FWOFS(0x15EE0, 0x15D74);
+	u32 ori_ofs = tt ? 0x16EB8 : FWOFS(0x15EE4, 0x15D78);
 
 	// lui v0, addrhigh
-	_sw(0x3c020000 | (version_text >> 16), text_addr + FWOFS(0x15EE0, 0x15D74));
+	_sw(0x3c020000 | (version_text >> 16), text_addr + lui_ofs);
 	// ori v0, v0, addrlow
-	_sw(0x34420000 | (version_text & 0xFFFF), text_addr + FWOFS(0x15EE4, 0x15D78));
+	_sw(0x34420000 | (version_text & 0xFFFF), text_addr + ori_ofs);
 
-	memcpy((void *) version_text, verinfo, sizeof(verinfo));
+	memcpy((void *) version_text, info, tt ? sizeof(verinfo_tt) : sizeof(verinfo));
 
 	ClearCaches();
 }

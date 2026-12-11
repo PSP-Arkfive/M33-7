@@ -10,16 +10,15 @@ tar -C "$root" --exclude=./.git --exclude=./dist -cf - . |
     tar -C "$workdir/source" -xf -
 cd "$workdir/source"
 
-for firmware in 500 550; do
+for firmware in 500 550 502; do
+    case "$firmware" in 502) pkg=502TT ;; *) pkg=$firmware ;; esac
     echo "Building M33 for firmware $firmware"
     make clean
     make "FW=$firmware"
-    test -s "dist/FLASH${firmware}.M33"
-    cp "dist/FLASH${firmware}.M33" "$workdir/packages/"
+    test -s "dist/FLASH${pkg}.M33"
+    cp "dist/FLASH${pkg}.M33" "$workdir/packages/"
 done
 
 mkdir -p "$root/dist"
-for firmware in 500 550; do
-    cp "$workdir/packages/FLASH${firmware}.M33" "$root/dist/"
-done
+cp "$workdir"/packages/FLASH*.M33 "$root/dist/"
 echo "M33 packages written to $root/dist"

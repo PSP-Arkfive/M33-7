@@ -13,6 +13,7 @@ USE_KERNEL_LIBC=1
 USE_KERNEL_LIBS=1
 FW ?= 500
 PSP_FW_VERSION = $(FW)
+NIDMAP_FW ?= $(FW)
 
 LIBDIR = ../lib
 LDFLAGS = -nostartfiles -nodefaultlibs
@@ -21,7 +22,7 @@ NO_FIXUP_IMPORTS=1
 all: postbuild
 
 postbuild: $(TARGET).prx
-	$(FIXUP) -m nidmap$(FW).txt $(TARGET).prx
+	$(FIXUP) -m nidmap$(NIDMAP_FW).txt $(TARGET).prx
 
 PSPSDK=$(shell psp-config --pspsdk-path)
 include $(PSPSDK)/lib/build.mak

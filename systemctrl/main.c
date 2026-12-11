@@ -752,7 +752,7 @@ void PatchLoadCore()
 	u32 text_addr = mod->text_addr;
 
 	/* Patch calls and references to sceKernelCheckExecFile */
-	_sw((u32)sceKernelCheckExecFilePatched, text_addr + FWOFS(0x84A4, 0x8514));
+	_sw((u32)sceKernelCheckExecFilePatched, text_addr + FWOFS502(0x84A4, 0x8514, 0x84C4));
 	MAKE_CALL(text_addr + 0x1628, sceKernelCheckExecFilePatched);
 	MAKE_CALL(text_addr + 0x1678, sceKernelCheckExecFilePatched);
 	MAKE_CALL(text_addr + FWOFS(0x49D8, 0x49DC), sceKernelCheckExecFilePatched);
@@ -772,7 +772,7 @@ void PatchLoadCore()
 
 	/* Allow higher firmware modules to load */
 	// movz a0, zero, a1 -> mov a0, zero
-	_sw(0x00002021, text_addr + FWOFS(0x7CD8, 0x7D44));
+	_sw(0x00002021, text_addr + FWOFS502(0x7CD8, 0x7D44, 0x7CF4));
 
 	// Allow ModuleMgrForKernel to load sdk kernel modules
 	_sw(0, text_addr + FWOFS(0x6888, 0x688C));
@@ -830,15 +830,15 @@ void PatchMemlmd()
 
 	if (sceKernelGetModel() == 0)
 	{
-		MAKE_CALL(text_addr + 0x10D8, UnsignCheckPatched);
-		MAKE_CALL(text_addr + 0x112C, UnsignCheckPatched);
-		UnsignCheck = (void *)(text_addr + 0xF10);
+		MAKE_CALL(text_addr + FWOFS502(0x10D8, 0x10D8, 0x10C4), UnsignCheckPatched);
+		MAKE_CALL(text_addr + FWOFS502(0x112C, 0x112C, 0x1118), UnsignCheckPatched);
+		UnsignCheck = (void *)(text_addr + FWOFS502(0xF10, 0xF10, 0xEFC));
 
-		MAKE_CALL(text_addr + 0xE10, KDecryptPatched);
-		MAKE_CALL(text_addr + 0xE74, KDecryptPatched);
+		MAKE_CALL(text_addr + FWOFS502(0xE10, 0xE10, 0xDFC), KDecryptPatched);
+		MAKE_CALL(text_addr + FWOFS502(0xE74, 0xE74, 0xE60), KDecryptPatched);
 		KDecrypt = (void *)(text_addr + 0x134);
 
-		SetKeys = (void *)(text_addr + 0x1158);
+		SetKeys = (void *)(text_addr + FWOFS502(0x1158, 0x1158, 0x1144));
 	}
 	else
 	{
@@ -922,7 +922,12 @@ int module_start(SceSize args, void *argp)
 	SetConfig((SEConfig *)&saved_config);
 	sctrlSESetBootConfFileIndex(reboot_config->iso_mode);
 
+#if FW_TESTINGTOOL
+	// A Testing Tool build always runs on Testing Tool firmware, never trust the stale rebootex value
+	testingtool = FW_TESTINGTOOL;
+#else
 	testingtool = reboot_config->booted150;
+#endif
 	ram2 = reboot_config->ram2;
 	ram8 = reboot_config->ram9;
 

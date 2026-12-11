@@ -8,21 +8,39 @@ BUILDTOOLS = $(CFWSDK)/build-tools
 
 FLASH0 ?= ./build/flash0
 
-# Target firmware: make FW=500 or make FW=550
+# Target firmware: make FW=500, FW=550 (retail) or FW=502, FW=555 (Testing Tool)
 FW ?= 500
+# Boot configs, flash0 package list and package name suffix, Testing Tool firmwares are 01g only
+BOOTCNF = bootcnf
+FLASH0_LIST = flash0.txt
+PKG_NAME = $(FW)
 ifeq ($(FW),500)
 BTCNF_VER = 0x05000010
+NIDMAP_FW = 500
 else ifeq ($(FW),550)
 BTCNF_VER = 0x05050010
+NIDMAP_FW = 550
+else ifeq ($(FW),502)
+BTCNF_VER = 0x05000210
+NIDMAP_FW = 500
+BOOTCNF = bootcnf_tt
+FLASH0_LIST = flash0_tt.txt
+PKG_NAME = 502TT
+else ifeq ($(FW),555)
+BTCNF_VER = 0x05050510
+NIDMAP_FW = 550
+BOOTCNF = bootcnf_tt
+FLASH0_LIST = flash0_tt.txt
+PKG_NAME = 555TT
 else
-$(error Unsupported FW=$(FW), use FW=500 or FW=550)
+$(error Unsupported FW=$(FW), use FW=500, 550, 502 or 555)
 endif
-export FW
+export FW NIDMAP_FW
 
 all: _prep _btcnf _galaxy _idcanager _march33 _popcorn _satelite _systemctrl _vshctrl _recovery _pkg
 
 _pkg:
-	$(PY) $(BUILDTOOLS)/pack/pack.py -p dist/FLASH$(FW).M33 flash0.txt -s
+	$(PY) $(BUILDTOOLS)/pack/pack.py -p dist/FLASH$(PKG_NAME).M33 $(FLASH0_LIST) -s
 
 _prep:
 	mkdir -p dist/flash0/kd/
@@ -30,19 +48,8 @@ _prep:
 	$(MAKE) -C psp-packer
 
 _btcnf:
-	$(PY) $(BUILDTOOLS)/btcnf.py build bootcnf/pspbtcnf_umd.txt $(BTCNF_VER)
-	$(PY) $(BUILDTOOLS)/btcnf.py build bootcnf/pspbtcnf_02g_umd.txt $(BTCNF_VER)
-	$(PY) $(BUILDTOOLS)/btcnf.py build bootcnf/pspbtcnf_03g_umd.txt $(BTCNF_VER)
-	$(PY) $(BUILDTOOLS)/btcnf.py build bootcnf/pspbtcnf_m33.txt $(BTCNF_VER)
-	$(PY) $(BUILDTOOLS)/btcnf.py build bootcnf/pspbtcnf_02g_m33.txt $(BTCNF_VER)
-	$(PY) $(BUILDTOOLS)/btcnf.py build bootcnf/pspbtcnf_03g_m33.txt $(BTCNF_VER)
-	$(PY) $(BUILDTOOLS)/btcnf.py build bootcnf/pspbtcnf_np.txt $(BTCNF_VER)
-	$(PY) $(BUILDTOOLS)/btcnf.py build bootcnf/pspbtcnf_02g_np.txt $(BTCNF_VER)
-	$(PY) $(BUILDTOOLS)/btcnf.py build bootcnf/pspbtcnf_03g_np.txt $(BTCNF_VER)
-	$(PY) $(BUILDTOOLS)/btcnf.py build bootcnf/pspbtcnf_recovery.txt $(BTCNF_VER)
-	$(PY) $(BUILDTOOLS)/btcnf.py build bootcnf/pspbtcnf_02g_recovery.txt $(BTCNF_VER)
-	$(PY) $(BUILDTOOLS)/btcnf.py build bootcnf/pspbtcnf_03g_recovery.txt $(BTCNF_VER)
-	cp bootcnf/*.bin dist/flash0/kd/
+	for f in $(BOOTCNF)/*.txt; do $(PY) $(BUILDTOOLS)/btcnf.py build $$f $(BTCNF_VER) || exit 1; done
+	cp $(BOOTCNF)/*.bin dist/flash0/kd/
 
 _galaxy:
 	make -C galaxy

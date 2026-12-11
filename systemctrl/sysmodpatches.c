@@ -31,7 +31,7 @@
 SEConfigM33 config;
 int bootfile;
 int dummy[0x1C/4];
-int testingtool;
+int testingtool = FW_TESTINGTOOL;
 int ram2, ram8;
 
 void SetConfig(SEConfig *newconfig)
