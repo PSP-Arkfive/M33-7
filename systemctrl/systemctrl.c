@@ -18,7 +18,7 @@ int sctrlKernelSetUserLevel(int level)
 	SceModule *mod = sceKernelFindModuleByName("sceThreadManager");
 	u32 *thstruct;
 
-	thstruct = (u32 *)_lw(mod->text_addr + 0x18D40);
+	thstruct = (u32 *)_lw(mod->text_addr + FWOFS(0x18D40, 0x18D40, 0x19E40));
 
 	thstruct[0x14/4] = (level ^ 8) << 28;
 
@@ -34,8 +34,8 @@ int sctrlKernelSetDevkitVersion(int version)
 	int high = version >> 16;
 	int low = version & 0xFFFF;
 
-	_sh(high, FWOFS(0x880112F4, 0x880111B0));
-	_sh(low, FWOFS(0x880112FC, 0x880111B8));
+	_sh(high, FWOFS(0x880112F4, 0x880111B0, 0x880118C0));
+	_sh(low, FWOFS(0x880112FC, 0x880111B8, 0x880118C8));
 
 	ClearCaches();
 
@@ -121,7 +121,7 @@ int sctrlKernelLoadExecVSHWithApitype(int apitype, const char *file, struct SceK
 {
 	int k1 = pspSdkSetK1(0);
 	SceModule *mod = sceKernelFindModuleByName("sceLoadExec");
-	int (* LoadExecVSH)(int apitype, const char *file, struct SceKernelLoadExecVSHParam *param, int unk2) = (void *)(mod->text_addr + FWOFS(0x1E58, 0x1F3C));
+	int (* LoadExecVSH)(int apitype, const char *file, struct SceKernelLoadExecVSHParam *param, int unk2) = (void *)(mod->text_addr + FWOFS(0x1E58, 0x1F3C, (sceKernelGetModel() == 4 ? 0x23F0 : 0x219C)));
 	int res = LoadExecVSH(apitype, file, param, 0x10000);
 	pspSdkSetK1(k1);
 
@@ -193,7 +193,7 @@ SceIoDeviceTable *sctrlHENFindDriver(const char *drvname)
 	SceModule *mod = sceKernelFindModuleByName("sceIOFileManager");
 	u32 text_addr = mod->text_addr;
 
-	u32 *(* GetDevice)(char *) = (void *)(text_addr + 0x2838);
+	u32 *(* GetDevice)(char *) = (void *)(text_addr + FWOFS(0x2838, 0x2838, 0x2ABC));
 	u32 *u = GetDevice(drvname);
 	if (!u)
 	{

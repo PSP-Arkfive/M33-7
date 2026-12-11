@@ -102,8 +102,8 @@ void PatchUmdCache(u32 text_addr)
 		if (sceKernelBootFrom() == PSP_BOOT_MS)
 		{
 			// Make umdcache exit inmediately so it doesn't alloc memory
-			_sw(0x03E00008, text_addr + FWOFS(0xB94, 0xD00));
-			_sw(0x24020001, text_addr + FWOFS(0xB98, 0xD04));
+			_sw(0x03E00008, text_addr + FWOFS(0xB94, 0xD00, 0xDC0));
+			_sw(0x24020001, text_addr + FWOFS(0xB98, 0xD04, 0xDC4));
 
 			ClearCaches();
 
@@ -189,24 +189,30 @@ int LoadRebootex(u8 *dest, u32 destSize, const u8 *src, void *unk, void *unk2)
 		case 0: rebootex = g_rebootex; break;
 		case 1: rebootex = g_rebootex; break;
 		case 2: rebootex = g_rebootex; break;
+		case 3: rebootex = g_rebootex; break;
+		case 4: rebootex = g_rebootex; break;
+		default: rebootex = g_rebootex; break;
 	}
 
 	sceKernelGzipDecompress((void *)0x88fc0000, REBOOTEX_MAX_SIZE, rebootex_override ? rebootex_override : rebootex, 0);
 	return reboot_decompress(dest, destSize, src, unk, unk2);
 }
 
+// loadexec differs between 04g and 05g in 5.70
+#define LOADEXEC570(v04g, v05g) (sceKernelGetModel() == 4 ? (v05g) : (v04g))
+
 void PatchLoadExec(u32 text_addr)
 {
-	MAKE_CALL(text_addr + FWOFS(0x27DC, 0x2898), LoadRebootex);
-	_sw(0x3C0188fc, text_addr + FWOFS(0x2820, 0x28DC));
+	MAKE_CALL(text_addr + FWOFS(0x27DC, 0x2898, LOADEXEC570(0x2BA8, 0x2DF4)), LoadRebootex);
+	_sw(0x3C0188fc, text_addr + FWOFS(0x2820, 0x28DC, LOADEXEC570(0x2BF4, 0x2E40)));
 
 	// Allow LoadExecVSH in whatever user level
-	_sw(0x1000000b, text_addr + FWOFS(0x1EA8, 0x1F8C));
-	_sw(0, text_addr + FWOFS(0x1EE8, 0x1FCC));
+	_sw(FWOFS(0x1000000b, 0x1000000b, 0x1000000c), text_addr + FWOFS(0x1EA8, 0x1F8C, LOADEXEC570(0x21E8, 0x243C)));
+	_sw(0, text_addr + FWOFS(0x1EE8, 0x1FCC, LOADEXEC570(0x222C, 0x2480)));
 
 	// Allow ExitVSHVSH in whatever user level
-	_sw(0x10000008, text_addr + FWOFS(0x1494, 0x1550));
-	_sw(0, text_addr + FWOFS(0x14C8, 0x1584));
+	_sw(0x10000008, text_addr + FWOFS(0x1494, 0x1550, 0x1674));
+	_sw(0, text_addr + FWOFS(0x14C8, 0x1584, 0x16A8));
 
 	reboot_decompress = (void *)(text_addr);
 }
@@ -277,17 +283,17 @@ void PatchInitLoadExecAndMediaSync(u32 text_addr)
 		{
 			// Patch mediasync (avoid error 0x80120005 old sfo error)
 			// Make return 0, move s0, zero
-			_sw(0x00008021, text_addr + FWOFS(0x628, 0x68C));
+			_sw(0x00008021, text_addr + FWOFS(0x628, 0x68C, 0x6F0));
 
 			// Avoid direct elf (no pbp) error (for eLoader plugin)
 			// mov s0, zero
-			_sw(0x00008021, text_addr + FWOFS(0x528, 0x58C));
+			_sw(0x00008021, text_addr + FWOFS(0x528, 0x58C, 0x5F0));
 
 			if (sceKernelGetModel() != 0)
 			{
 				// Patch for slim large memory check
-				MAKE_CALL(text_addr + FWOFS(0x61C, 0x680), CheckSfoPatched);
-				CheckSfo = (void *)(text_addr + FWOFS(0x860, 0x8C4));
+				MAKE_CALL(text_addr + FWOFS(0x61C, 0x680, 0x6E4), CheckSfoPatched);
+				CheckSfo = (void *)(text_addr + FWOFS(0x860, 0x8C4, 0x9CC));
 			}
 
 			ClearCaches();
@@ -312,12 +318,17 @@ void PatchInitLoadExecAndMediaSync(u32 text_addr)
 						sceIoDelDrv("umd");
 						sceIoAddDrv(getumd9660_driver());
 						// Patch the error of no disc
-						_sw(0x34020000, text_addr + 0x8C);
+						// Replace the disc check call
+						_sw(0x34020000, text_addr + FWOFS(0x8C, 0x8C, 0x194));
 					}
 					if (config.umdmode != MODE_OE_LEGACY)
 					{
 						// Patch the error of diferent sfo?
-						_sw(0x00008021, text_addr + 0x94);
+						_sw(0x00008021, text_addr + FWOFS(0x94, 0x94, 0x1A0));
+#if _PSP_FW_VERSION == 570
+						// 5.70 branches on v0 instead of s0 (bgez zero)
+						_sw(0x0401FFB7, text_addr + 0x19C);
+#endif
 					}
 				}
 				else
@@ -447,8 +458,8 @@ void PatchIsofsDriver(u32 text_addr)
 			if (config.umdmode == MODE_OE_LEGACY)
 			{
 				// make module exit inmediately
-				_sw(0x03E00008, text_addr + 0x4328);
-				_sw(0x24020001, text_addr + 0x432C);
+				_sw(0x03E00008, text_addr + FWOFS(0x4328, 0x4328, 0x4324));
+				_sw(0x24020001, text_addr + FWOFS(0x432C, 0x432C, 0x4328));
 
 				ClearCaches();
 			}
@@ -458,14 +469,14 @@ void PatchIsofsDriver(u32 text_addr)
 
 void PatchPower(u32 text_addr)
 {
-	_sw(0, text_addr + 0xCA8);
+	_sw(0, text_addr + FWOFS(0xCA8, 0xCA8, 0xCE0));
 
 	ClearCaches();
 }
 
 void PatchWlan(u32 text_addr)
 {
-	_sw(0, text_addr + 0x25F4);
+	_sw(0, text_addr + FWOFS(0x25F4, 0x25F4, 0x2678));
 	ClearCaches();
 }
 
@@ -629,8 +640,8 @@ void OnImposeLoad(u32 text_addr)
 			SceModule *mod = sceKernelFindModuleByName("sceUSB_Driver");
 			if (mod)
 			{
-				MAKE_DUMMY_FUNCTION0(mod->text_addr + 0x8BA0);
-				MAKE_DUMMY_FUNCTION0(mod->text_addr + 0x8B90);
+				MAKE_DUMMY_FUNCTION0(mod->text_addr + FWOFS(0x8BA0, 0x8BA0, 0x9094));
+				MAKE_DUMMY_FUNCTION0(mod->text_addr + FWOFS(0x8B90, 0x8B90, 0x908C));
 				ClearCaches();
 			}
 		}

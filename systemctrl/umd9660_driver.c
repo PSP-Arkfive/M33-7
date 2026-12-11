@@ -17,6 +17,7 @@
 
 #include "main.h"
 #include "systemctrl.h"
+#include <fwoffsets.h>
 #include "umd9660_driver.h"
 #include "isoread.h"
 #include "csoread.h"
@@ -642,13 +643,13 @@ void DoAnyUmd()
 
 	u32 text_addr = mod->text_addr;
 
-	address[0] = text_addr + 0x1F58;
-	restore[0] = _lw(text_addr + 0x1F58);
-	MAKE_CALL(text_addr + 0x1F58, UmdReadPatched);
+	address[0] = text_addr + FWOFS(0x1F58, 0x1F58, 0x2534);
+	restore[0] = _lw(text_addr + FWOFS(0x1F58, 0x1F58, 0x2534));
+	MAKE_CALL(text_addr + FWOFS(0x1F58, 0x1F58, 0x2534), UmdReadPatched);
 
-	address[1] = text_addr + 0x6A5C;
-	restore[1] = _lw(text_addr + 0x6A5C);
-	MAKE_JUMP(text_addr + 0x6A5C, sceUmdManGetUmdDiscInfoPatched);
+	address[1] = text_addr + FWOFS(0x6A5C, 0x6A5C, 0x7B80);
+	restore[1] = _lw(text_addr + FWOFS(0x6A5C, 0x6A5C, 0x7B80));
+	MAKE_JUMP(text_addr + FWOFS(0x6A5C, 0x6A5C, 0x7B80), sceUmdManGetUmdDiscInfoPatched);
 
 	mod = sceKernelFindModuleByName("sceUmdMan_driver");
 	text_addr = mod->text_addr;

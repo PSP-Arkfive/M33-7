@@ -2,7 +2,12 @@
 #include <string.h>
 
 #include "main.h"
+#include "fwoffsets.h"
+#if _PSP_FW_VERSION == 570
+#include "libraries_570.h"
+#else
 #include "libraries.h"
+#endif
 
 #define J_OPCODE	0x08000000
 #define JAL_OPCODE	0x0C000000
@@ -82,6 +87,6 @@ void SetupNidResolver()
 	u32 text_addr = mod->text_addr;
 
 	// Nids resolver patch
-	MAKE_CALL(text_addr + 0x1298, aLinkLibEntriesPatched);
-	aLinkLibEntries = (void *)(text_addr + 0x3468);
+	MAKE_CALL(text_addr + FWOFS(0x1298, 0x1298, 0x11E8), aLinkLibEntriesPatched);
+	aLinkLibEntries = (void *)(text_addr + FWOFS(0x3468, 0x3468, 0x3340));
 }

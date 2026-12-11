@@ -10,7 +10,7 @@ tar -C "$root" --exclude=./.git --exclude=./dist -cf - . |
     tar -C "$workdir/source" -xf -
 cd "$workdir/source"
 
-for firmware in 500 550 502; do
+for firmware in 500 550 570 502; do
     case "$firmware" in 502) pkg=502TT ;; *) pkg=$firmware ;; esac
     echo "Building M33 for firmware $firmware"
     make clean

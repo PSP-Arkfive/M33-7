@@ -371,7 +371,7 @@ int sctrlKernelSetInitMode(int mode)
 
 int sctrlHENRegisterHomebrewLoader(void *func)
 {
-	MAKE_JUMP(initcontrol.text_addr + FWOFS(0x1B18, 0x1B38), (u32) func);
+	MAKE_JUMP(initcontrol.text_addr + FWOFS(0x1B18, 0x1B38, 0x1D70), (u32) func);
 	ClearCaches();
 
 	return 0;
@@ -384,23 +384,23 @@ InitControl *sctrlHENGetInitControl()
 
 void sctrlHENTakeInitControl(int (* ictrl)(InitControl *))
 {
-	u32 addr = initcontrol.text_addr + 0xCB8;
+	u32 addr = initcontrol.text_addr + FWOFS(0xCB8, 0xCB8, 0x1790);
 	u16 high = addr >> 16;
 	u16 low = addr & 0xFFFF;
 
 	// lui ra, high
-	_sw(0x3c1f0000 | high, initcontrol.text_addr + 0xC30);
+	_sw(0x3c1f0000 | high, initcontrol.text_addr + FWOFS(0xC30, 0xC30, 0x16C0));
 	// ori ra, ra, low
-	_sw(0x37ff0000 | low, initcontrol.text_addr + 0xC34);
+	_sw(0x37ff0000 | low, initcontrol.text_addr + FWOFS(0xC34, 0xC34, 0x16C4));
 
 	high = ((u32) &initcontrol) >> 16;
 	low  = ((u32) &initcontrol) & 0xFFFF;
 
 	// lui a0, high
-	_sw(0x3c040000 | high, initcontrol.text_addr + 0xC38);
-	MAKE_JUMP(initcontrol.text_addr + 0xC3C, ictrl);
+	_sw(0x3c040000 | high, initcontrol.text_addr + FWOFS(0xC38, 0xC38, 0x16C8));
+	MAKE_JUMP(initcontrol.text_addr + FWOFS(0xC3C, 0xC3C, 0x16CC), ictrl);
 	// ori a0, a0, low
-	_sw(0x34840000 | low, initcontrol.text_addr + 0xC40);
+	_sw(0x34840000 | low, initcontrol.text_addr + FWOFS(0xC40, 0xC40, 0x16D0));
 
 	initcontrol.bootinfo->nextmodule++;
 
@@ -415,15 +415,15 @@ int PatchInit(int (* module_bootstart)(SceSize, BootInfo *), BootInfo *bootinfo)
 
 	initcontrol.text_addr = text_addr;
 	initcontrol.bootinfo = bootinfo;
-	initcontrol.apitype = (int *)(text_addr + FWOFS(0x22B0, 0x23B0));
-	initcontrol.filename = (char **)(text_addr + FWOFS(0x22D4, 0x23D4));
-	initcontrol.mode = (int *)(text_addr + FWOFS(0x2424, 0x2524));
-	initcontrol.powerlock_count = (int *)(text_addr + FWOFS(0x2428, 0x2528));
-	initcontrol.FreeUnkParamAndModuleInfo = (void *)(text_addr + 0x154C);
-	initcontrol.FreeParamsAndBootInfo = (void *)(text_addr + 0x164C);
-	initcontrol.ProcessCallbacks = (void *)(text_addr + 0x13D4);
+	initcontrol.apitype = (int *)(text_addr + FWOFS(0x22B0, 0x23B0, 0x2680));
+	initcontrol.filename = (char **)(text_addr + FWOFS(0x22D4, 0x23D4, 0x26A4));
+	initcontrol.mode = (int *)(text_addr + FWOFS(0x2424, 0x2524, 0x2800));
+	initcontrol.powerlock_count = (int *)(text_addr + FWOFS(0x2428, 0x2528, 0x2804));
+	initcontrol.FreeUnkParamAndModuleInfo = (void *)(text_addr + FWOFS(0x154C, 0x154C, 0x558));
+	initcontrol.FreeParamsAndBootInfo = (void *)(text_addr + FWOFS(0x164C, 0x164C, 0x640));
+	initcontrol.ProcessCallbacks = (void *)(text_addr + FWOFS(0x13D4, 0x13D4, 0x338));
 
-	MAKE_JUMP(text_addr + FWOFS(0x1B20, 0x1B40), sceKernelStartModulePatched);
+	MAKE_JUMP(text_addr + FWOFS(0x1B20, 0x1B40, 0x1DA0), sceKernelStartModulePatched);
 	ClearCaches();
 
 	return module_bootstart(4, bootinfo);

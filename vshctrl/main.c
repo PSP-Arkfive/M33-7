@@ -367,15 +367,15 @@ void PatchVshMain(u32 text_addr)
 	// Allow old sfo's.
 	if (sctrlHENIsTestingTool())
 	{
-		_sw(NOP, text_addr + FWOFS(0xF1EC, 0xFA4C));
-		_sw(NOP, text_addr + FWOFS(0xF1F4, 0xFA54));
-		_sw(0x10000023, text_addr + FWOFS(0xFAB4, 0x10314));
+		_sw(NOP, text_addr + FWOFS(0xF1EC, 0xFA4C, 0x10928));
+		_sw(NOP, text_addr + FWOFS(0xF1F4, 0xFA54, 0x10930));
+		_sw(FWOFS(0x10000023, 0x10000023, 0x10000026), text_addr + FWOFS(0xFAB4, 0x10314, 0x11274));
 	}
 	else
 	{
-		_sw(NOP, text_addr + FWOFS(0xEE30, 0xF690));
-		_sw(NOP, text_addr + FWOFS(0xEE38, 0xF698));
-		_sw(0x10000023, text_addr + FWOFS(0xF0D8, 0xF938));
+		_sw(NOP, text_addr + FWOFS(0xEE30, 0xF690, 0x10464));
+		_sw(NOP, text_addr + FWOFS(0xEE38, 0xF698, 0x1046C));
+		_sw(FWOFS(0x10000023, 0x10000023, 0x10000001), text_addr + FWOFS(0xF0D8, 0xF938, 0x10728));
 	}
 
 	IoPatches();
@@ -384,18 +384,18 @@ void PatchVshMain(u32 text_addr)
 
 	if (!config.novshmenu)
 	{
-		MAKE_CALL(mod->text_addr + 0x264, sceCtrlReadBufferPositivePatched);
+		MAKE_CALL(mod->text_addr + FWOFS(0x264, 0x264, 0x25C), sceCtrlReadBufferPositivePatched);
 		PatchSyscall(FindProc("sceController_Service", "sceCtrl", 0x1F803938), sceCtrlReadBufferPositivePatched);
 	}
 
 	// For umd video iso
 	if (sctrlHENIsTestingTool())
 	{
-		MAKE_CALL(mod->text_addr + 0x854, sceIoDevctlPatched);
+		MAKE_CALL(mod->text_addr + FWOFS(0x854, 0x854, 0x7F8), sceIoDevctlPatched);
 	}
 	else
 	{
-		MAKE_CALL(mod->text_addr + 0x724, sceIoDevctlPatched);
+		MAKE_CALL(mod->text_addr + FWOFS(0x724, 0x724, 0x7F8), sceIoDevctlPatched);
 	}
 
 	if (config.versiontxt)
@@ -447,9 +447,9 @@ void PatchSysconfPlugin(u32 text_addr)
 	}
 
 	// Testing Tool sysconf has the version string and its reference at different offsets (5.02 TT)
-	u32 version_text = text_addr + (tt ? 0x24D0C : FWOFS(0x23DE0, 0x235D4));
-	u32 lui_ofs = tt ? 0x16EB4 : FWOFS(0x15EE0, 0x15D74);
-	u32 ori_ofs = tt ? 0x16EB8 : FWOFS(0x15EE4, 0x15D78);
+	u32 version_text = text_addr + (tt ? 0x24D0C : FWOFS(0x23DE0, 0x235D4, 0x29458));
+	u32 lui_ofs = tt ? 0x16EB4 : FWOFS(0x15EE0, 0x15D74, 0x18508);
+	u32 ori_ofs = tt ? 0x16EB8 : FWOFS(0x15EE4, 0x15D78, 0x1850C);
 
 	// lui v0, addrhigh
 	_sw(0x3c020000 | (version_text >> 16), text_addr + lui_ofs);
@@ -464,20 +464,20 @@ void PatchSysconfPlugin(u32 text_addr)
 void PatchMsVideoMainPlugin(u32 text_addr)
 {
 	// Patch resolution limit to 130560 pixels (480x272)
-	_sh(0xfe00, text_addr+FWOFS(0x2F3E4, 0x2F77C));
-	_sh(0xfe00, text_addr+FWOFS(0x2F46C, 0x2F804));
-	_sh(0xfe00, text_addr+FWOFS(0x31B88, 0x32118));
-	_sh(0xfe00, text_addr+FWOFS(0x31BFC, 0x3218C));
-	_sh(0xfe00, text_addr+FWOFS(0x31D08, 0x32278));
-	_sh(0xfe00, text_addr+FWOFS(0x377A4, 0x37EA8));
-	_sh(0xfe00, text_addr+FWOFS(0x5EB20, 0x5F20C));
+	_sh(0xfe00, text_addr+FWOFS(0x2F3E4, 0x2F77C, 0x353B8));
+	_sh(0xfe00, text_addr+FWOFS(0x2F46C, 0x2F804, 0x35440));
+	_sh(0xfe00, text_addr+FWOFS(0x31B88, 0x32118, 0x37E7C));
+	_sh(0xfe00, text_addr+FWOFS(0x31BFC, 0x3218C, 0x3E7C0));
+	_sh(0xfe00, text_addr+FWOFS(0x31D08, 0x32278, 0x37E7C));
+	_sh(0xfe00, text_addr+FWOFS(0x377A4, 0x37EA8, 0x37E7C));
+	_sh(0xfe00, text_addr+FWOFS(0x5EB20, 0x5F20C, 0x6D12C));
 
 	// Patch bitrate limit 768+2 (increase to 16384+2)
-	_sh(0x4003, text_addr+FWOFS(0x31B24, 0x320B4));
-	_sh(0x4003, text_addr+FWOFS(0x31BB0, 0x32140));
+	_sh(0x4003, text_addr+FWOFS(0x31B24, 0x320B4, 0x37DF4));
+	_sh(0x4003, text_addr+FWOFS(0x31BB0, 0x32140, 0x37E3C));
 
 	// Patch bitrate limit 4000 (increase to 16384+2)
-	_sh(0x4003, text_addr+FWOFS(0x373BC, 0x37AC0));
+	_sh(0x4003, text_addr+FWOFS(0x373BC, 0x37AC0, 0x3D810));
 
 	ClearCaches();
 }
@@ -487,29 +487,29 @@ void PatchGamePlugin(u32 text_addr)
 	if (sctrlHENIsTestingTool())
 	{
 		// New Patch (3.71+)
-		_sw(0x03e00008, text_addr + FWOFS(0x14140, 0x15E60));
-		_sw(0x00001021, text_addr + FWOFS(0x14144, 0x15E64));
+		_sw(0x03e00008, text_addr + FWOFS(0x14140, 0x15E60, 0x2041C));
+		_sw(0x00001021, text_addr + FWOFS(0x14144, 0x15E64, 0x20420));
 
 		if (config.hidepics)
 		{
 			// Hide pic0.png+pic1.png
 			// mov v0, v1
-			_sw(0x00601021, text_addr + FWOFS(0x12120, 0x1338C));
-			_sw(0x00601021, text_addr + FWOFS(0x1212C, 0x13398));
+			_sw(0x00601021, text_addr + FWOFS(0x12120, 0x1338C, 0x17440));
+			_sw(0x00601021, text_addr + FWOFS(0x1212C, 0x13398, 0x1744C));
 		}
 	}
 	else
 	{
 		// New Patch (3.71+)
-		_sw(0x03e00008, text_addr+FWOFS(0x11764, 0x129D0));
-		_sw(0x00001021, text_addr+FWOFS(0x11768, 0x129D4));
+		_sw(0x03e00008, text_addr+FWOFS(0x11764, 0x129D0, 0x16A4C));
+		_sw(0x00001021, text_addr+FWOFS(0x11768, 0x129D4, 0x16A50));
 
 		if (config.hidepics)
 		{
 			// Hide pic0.png+pic1.png
 			// mov v0, v1
-			_sw(0x00601021, text_addr+FWOFS(0xF7A8, 0x10A14));
-			_sw(0x00601021, text_addr+FWOFS(0xF7B4, 0x10A20));
+			_sw(0x00601021, text_addr+FWOFS(0xF7A8, 0x10A14, 0x1488C));
+			_sw(0x00601021, text_addr+FWOFS(0xF7B4, 0x10A20, 0x14898));
 		}
 	}
 
@@ -548,14 +548,16 @@ int OnModuleStart(SceModule *mod)
 	return previous(mod);
 }
 
+#define LOADEXEC570(v04g, v05g) (sceKernelGetModel() == 4 ? v05g : v04g)
+
 int module_start(SceSize args, void *argp)
 {
 	SceModule *mod = sceKernelFindModuleByName("sceLoadExec");
 
-	MAKE_CALL(mod->text_addr + FWOFS(0x17FC, 0x18B8), LoadExecVSHCommonPatched);
-	MAKE_CALL(mod->text_addr + FWOFS(0x1824, 0x18E0), LoadExecVSHCommonPatched);
-	MAKE_CALL(mod->text_addr + FWOFS(0x1974, 0x1A30), LoadExecVSHCommonPatched);
-	MAKE_CALL(mod->text_addr + FWOFS(0x199C, 0x1A58), LoadExecVSHCommonPatched);
+	MAKE_CALL(mod->text_addr + FWOFS(0x17FC, 0x18B8, LOADEXEC570(0x1AD8, 0x1D0C)), LoadExecVSHCommonPatched);
+	MAKE_CALL(mod->text_addr + FWOFS(0x1824, 0x18E0, LOADEXEC570(0x1B00, 0x1D34)), LoadExecVSHCommonPatched);
+	MAKE_CALL(mod->text_addr + FWOFS(0x1974, 0x1A30, LOADEXEC570(0x1C78, 0x1EAC)), LoadExecVSHCommonPatched);
+	MAKE_CALL(mod->text_addr + FWOFS(0x199C, 0x1A58, LOADEXEC570(0x1CA0, 0x1ED4)), LoadExecVSHCommonPatched);
 
 	PatchSyscall(FindProc("sceRTC_Service", "sceRtc", 0xE7C27D1B), sceRtcGetCurrentClockLocalTimePatched);
 

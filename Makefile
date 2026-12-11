@@ -8,10 +8,11 @@ BUILDTOOLS = $(CFWSDK)/build-tools
 
 FLASH0 ?= ./build/flash0
 
-# Target firmware: make FW=500, FW=550 (retail) or FW=502, FW=555 (Testing Tool)
+# Target firmware: make FW=500, FW=550, FW=570 (retail) or FW=502, FW=555 (Testing Tool)
 FW ?= 500
 # Boot configs, flash0 package list and package name suffix, Testing Tool firmwares are 01g only
 BOOTCNF = bootcnf
+BOOTCNF_FILES = $(filter-out %_04g_m33.txt %_04g_np.txt %_04g_recovery.txt %_04g_umd.txt %_05g_m33.txt %_05g_np.txt %_05g_recovery.txt %_05g_umd.txt,$(wildcard $(BOOTCNF)/*.txt))
 FLASH0_LIST = flash0.txt
 PKG_NAME = $(FW)
 ifeq ($(FW),500)
@@ -20,6 +21,11 @@ NIDMAP_FW = 500
 else ifeq ($(FW),550)
 BTCNF_VER = 0x05050010
 NIDMAP_FW = 550
+else ifeq ($(FW),570)
+BTCNF_VER = 0x05070010
+NIDMAP_FW = 570
+BOOTCNF_FILES = $(wildcard $(BOOTCNF)/*_04g_*.txt $(BOOTCNF)/*_05g_*.txt)
+FLASH0_LIST = flash0_570.txt
 else ifeq ($(FW),502)
 BTCNF_VER = 0x05000210
 NIDMAP_FW = 500
@@ -33,7 +39,7 @@ BOOTCNF = bootcnf_tt
 FLASH0_LIST = flash0_tt.txt
 PKG_NAME = 555TT
 else
-$(error Unsupported FW=$(FW), use FW=500, 550, 502 or 555)
+$(error Unsupported FW=$(FW), use FW=500, 550, 570, 502 or 555)
 endif
 export FW NIDMAP_FW
 
@@ -48,8 +54,8 @@ _prep:
 	$(MAKE) -C psp-packer
 
 _btcnf:
-	for f in $(BOOTCNF)/*.txt; do $(PY) $(BUILDTOOLS)/btcnf.py build $$f $(BTCNF_VER) || exit 1; done
-	cp $(BOOTCNF)/*.bin dist/flash0/kd/
+	for f in $(BOOTCNF_FILES); do $(PY) $(BUILDTOOLS)/btcnf.py build $$f $(BTCNF_VER) || exit 1; done
+	for f in $(BOOTCNF_FILES); do cp $${f%.txt}.bin dist/flash0/kd/ || exit 1; done
 
 _galaxy:
 	make -C galaxy

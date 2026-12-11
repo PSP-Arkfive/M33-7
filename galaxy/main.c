@@ -93,9 +93,9 @@ int OpenIso()
 		if (umdfd > 0)
 		{
 			if (sctrlHENIsTestingTool())
-				_sw(umdfd, text_addr + FWOFS(0x5BC4, 0x6B48));
+				_sw(umdfd, text_addr + FWOFS(0x5BC4, 0x6B48, 0x8824));
 			else
-				_sw(umdfd, text_addr + FWOFS(0x5BA4, 0x6B48));
+				_sw(umdfd, text_addr + FWOFS(0x5BA4, 0x6B48, 0x8824));
 
 			cso = 0;
 			if (CisoOpen(umdfd) >= 0)
@@ -128,19 +128,19 @@ int OpenUmdImage()
 
 	if (sctrlHENIsTestingTool())
 	{
-		_sw(0xE0000800, text_addr + FWOFS(0x5BD4, 0x6B58));
-		_sw(9, text_addr + FWOFS(0x5BDC, 0x6B60));
-		_sw(discsize, text_addr + FWOFS(0x5BF0, 0x6B74));
-		_sw(discsize, text_addr  + FWOFS(0x5BF8, 0x6B7C));
-		_sw(0, text_addr + FWOFS(0x5B80, 0x6AFC));
+		_sw(0xE0000800, text_addr + FWOFS(0x5BD4, 0x6B58, 0x8834));
+		_sw(9, text_addr + FWOFS(0x5BDC, 0x6B60, 0x883C));
+		_sw(discsize, text_addr + FWOFS(0x5BF0, 0x6B74, 0x8850));
+		_sw(discsize, text_addr  + FWOFS(0x5BF8, 0x6B7C, 0x8858));
+		_sw(0, text_addr + FWOFS(0x5B80, 0x6AFC, 0x87D4));
 	}
 	else
 	{
-		_sw(0xE0000800, text_addr + FWOFS(0x5BB4, 0x6B58));
-		_sw(9, text_addr + FWOFS(0x5BBC, 0x6B60));
-		_sw(discsize, text_addr + FWOFS(0x5BD0, 0x6B74));
-		_sw(discsize, text_addr + FWOFS(0x5BD8, 0x6B7C));
-		_sw(0, text_addr + FWOFS(0x5B60, 0x6AFC));
+		_sw(0xE0000800, text_addr + FWOFS(0x5BB4, 0x6B58, 0x8834));
+		_sw(9, text_addr + FWOFS(0x5BBC, 0x6B60, 0x883C));
+		_sw(discsize, text_addr + FWOFS(0x5BD0, 0x6B74, 0x8850));
+		_sw(discsize, text_addr + FWOFS(0x5BD8, 0x6B7C, 0x8858));
+		_sw(0, text_addr + FWOFS(0x5B60, 0x6AFC, 0x87D4));
 	}
 
 	sceKernelCpuResumeIntr(intr);
@@ -232,9 +232,9 @@ int sceIoClosePatched(SceUID fd)
 	{
 		umdfd = -1;
 		if (sctrlHENIsTestingTool())
-			_sw(umdfd, text_addr + FWOFS(0x5BC4, 0x6B48));
+			_sw(umdfd, text_addr + FWOFS(0x5BC4, 0x6B48, 0x8824));
 		else
-			_sw(umdfd, text_addr + FWOFS(0x5BA4, 0x6B48));
+			_sw(umdfd, text_addr + FWOFS(0x5BA4, 0x6B48, 0x8824));
 
 		ClearCaches();
 	}
@@ -263,25 +263,25 @@ int sceKernelStartThreadPatched(SceUID thid, SceSize arglen, void *argp)
 
 		if (sctrlHENIsTestingTool())
 		{
-			_sw(0x3c028000, text_addr + FWOFS(0x3308, 0x3350));
-			MAKE_CALL(text_addr + FWOFS(0x331C, 0x3364), OpenUmdImage);
-			MAKE_CALL(text_addr + FWOFS(0x3938, 0x3A70), ReadUmdFile);
-			MAKE_CALL(text_addr + FWOFS(0x4DFC, 0x5070), ReadUmdFile);
-			MAKE_JUMP(text_addr + FWOFS(0x51FC, 0x60F8), sceIoClosePatched);
-			WaitMemStick = (void *)(text_addr + FWOFS(0x2F50, 0x2F98));
-			LockFdMutex = (void *)(text_addr + FWOFS(0x44B4, 0x4770));
-			UnlockFdMutex = (void *)(text_addr + FWOFS(0x450C, 0x47E0));
+			_sw(0x3c028000, text_addr + FWOFS(0x3308, 0x3350, 0x38C8));
+			MAKE_CALL(text_addr + FWOFS(0x331C, 0x3364, 0x38DC), OpenUmdImage);
+			MAKE_CALL(text_addr + FWOFS(0x3938, 0x3A70, 0x4058), ReadUmdFile);
+			MAKE_CALL(text_addr + FWOFS(0x4DFC, 0x5070, 0x56C0), ReadUmdFile);
+			MAKE_JUMP(text_addr + FWOFS(0x51FC, 0x60F8, 0x7B9C), sceIoClosePatched);
+			WaitMemStick = (void *)(text_addr + FWOFS(0x2F50, 0x2F98, 0x34B4));
+			LockFdMutex = (void *)(text_addr + FWOFS(0x44B4, 0x4770, 0x4DC0));
+			UnlockFdMutex = (void *)(text_addr + FWOFS(0x450C, 0x47E0, 0x4E30));
 		}
 		else
 		{
-			_sw(0x3c028000, text_addr + FWOFS(0x32E8, 0x3350));
-			MAKE_CALL(text_addr + FWOFS(0x32FC, 0x3364), OpenUmdImage);
-			MAKE_CALL(text_addr + FWOFS(0x3918, 0x3A70), ReadUmdFile);
-			MAKE_CALL(text_addr + FWOFS(0x4DDC, 0x5070), ReadUmdFile);
-			MAKE_JUMP(text_addr + FWOFS(0x51DC, 0x60F8), sceIoClosePatched);
-			WaitMemStick = (void *)(text_addr + FWOFS(0x2F30, 0x2F98));
-			LockFdMutex = (void *)(text_addr + FWOFS(0x4494, 0x4770));
-			UnlockFdMutex = (void *)(text_addr + FWOFS(0x44EC, 0x47E0));
+			_sw(0x3c028000, text_addr + FWOFS(0x32E8, 0x3350, 0x38C8));
+			MAKE_CALL(text_addr + FWOFS(0x32FC, 0x3364, 0x38DC), OpenUmdImage);
+			MAKE_CALL(text_addr + FWOFS(0x3918, 0x3A70, 0x4058), ReadUmdFile);
+			MAKE_CALL(text_addr + FWOFS(0x4DDC, 0x5070, 0x56C0), ReadUmdFile);
+			MAKE_JUMP(text_addr + FWOFS(0x51DC, 0x60F8, 0x7B9C), sceIoClosePatched);
+			WaitMemStick = (void *)(text_addr + FWOFS(0x2F30, 0x2F98, 0x34B4));
+			LockFdMutex = (void *)(text_addr + FWOFS(0x4494, 0x4770, 0x4DC0));
+			UnlockFdMutex = (void *)(text_addr + FWOFS(0x44EC, 0x47E0, 0x4E30));
 		}
 
 		ClearCaches();
@@ -295,8 +295,8 @@ int module_start(SceSize args, void *argp)
 	SceModule *mod;
 
 	mod = sceKernelFindModuleByName("sceThreadManager");
-	_sw((u32)sceKernelCreateThreadPatched, mod->text_addr + 0x17DEC);
-	_sw((u32)sceKernelStartThreadPatched, mod->text_addr + 0x17F88);
+	_sw((u32)sceKernelCreateThreadPatched, mod->text_addr + FWOFS(0x17DEC, 0x17DEC, 0x19198));
+	_sw((u32)sceKernelStartThreadPatched, mod->text_addr + FWOFS(0x17F88, 0x17F88, 0x19338));
 
 	ClearCaches();
 

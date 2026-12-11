@@ -1,3 +1,4 @@
+#include <fwoffsets.h>
 #include <pspsdk.h>
 #include <pspkernel.h>
 #include <pspsysmem_kernel.h>
@@ -614,17 +615,17 @@ void IoPatches()
 	text_addr = mod->text_addr;
 
 	// Patcth IoFileMgrForUser syscalls
-	PatchSyscall(text_addr + 0x144C, sceIoDopenPatched);
-	PatchSyscall(text_addr + 0x15CC, sceIoDreadPatched);
-	PatchSyscall(text_addr + 0x167C, sceIoDclosePatched);
-	PatchSyscall(text_addr + 0x3CD0, sceIoOpenPatched);
-	PatchSyscall(text_addr + 0x3C90, sceIoClosePatched);
-	PatchSyscall(text_addr + 0x3DE8, sceIoReadPatched);
-	PatchSyscall(text_addr + 0x3E58, sceIoLseekPatched);
-	PatchSyscall(text_addr + 0x3E90, sceIoLseek32Patched);
-	PatchSyscall(text_addr + 0x3F84, sceIoGetstatPatched);
-	PatchSyscall(text_addr + 0x3FA4, sceIoChstatPatched);
-	PatchSyscall(text_addr + 0x171C, sceIoRemovePatched);
-	PatchSyscall(text_addr + 0x3F44, sceIoRmdirPatched);
-	PatchSyscall(text_addr + 0x3F28, sceIoMkdirPatched);
+	PatchSyscall(text_addr + FWOFS(0x144C, 0x144C, 0x1440), sceIoDopenPatched);
+	PatchSyscall(text_addr + FWOFS(0x15CC, 0x15CC, 0x15B4), sceIoDreadPatched);
+	PatchSyscall(text_addr + FWOFS(0x167C, 0x167C, 0x1664), sceIoDclosePatched);
+	PatchSyscall(text_addr + FWOFS(0x3CD0, 0x3CD0, 0x4098), sceIoOpenPatched);
+	PatchSyscall(text_addr + FWOFS(0x3C90, 0x3C90, 0x4058), sceIoClosePatched);
+	PatchSyscall(text_addr + FWOFS(0x3DE8, 0x3DE8, 0x41A8), sceIoReadPatched);
+	PatchSyscall(text_addr + FWOFS(0x3E58, 0x3E58, 0x4218), sceIoLseekPatched);
+	PatchSyscall(text_addr + FWOFS(0x3E90, 0x3E90, 0x4250), sceIoLseek32Patched);
+	PatchSyscall(text_addr + FWOFS(0x3F84, 0x3F84, 0x4344), sceIoGetstatPatched);
+	PatchSyscall(text_addr + FWOFS(0x3FA4, 0x3FA4, 0x4364), sceIoChstatPatched);
+	PatchSyscall(text_addr + FWOFS(0x171C, 0x171C, 0x1708), sceIoRemovePatched);
+	PatchSyscall(text_addr + FWOFS(0x3F44, 0x3F44, 0x4304), sceIoRmdirPatched);
+	PatchSyscall(text_addr + FWOFS(0x3F28, 0x3F28, 0x42E8), sceIoMkdirPatched);
 }

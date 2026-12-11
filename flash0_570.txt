@@ -1,0 +1,16 @@
+/kd/pspbtcnf_04g_umd.bin,dist/flash0/kd/pspbtcnf_04g_umd.bin
+/kd/pspbtcnf_04g_m33.bin,dist/flash0/kd/pspbtcnf_04g_m33.bin
+/kd/pspbtcnf_04g_np.bin,dist/flash0/kd/pspbtcnf_04g_np.bin
+/kd/pspbtcnf_04g_recovery.bin,dist/flash0/kd/pspbtcnf_04g_recovery.bin
+/kd/pspbtcnf_05g_umd.bin,dist/flash0/kd/pspbtcnf_05g_umd.bin
+/kd/pspbtcnf_05g_m33.bin,dist/flash0/kd/pspbtcnf_05g_m33.bin
+/kd/pspbtcnf_05g_np.bin,dist/flash0/kd/pspbtcnf_05g_np.bin
+/kd/pspbtcnf_05g_recovery.bin,dist/flash0/kd/pspbtcnf_05g_recovery.bin
+/kd/galaxy.prx,dist/flash0/kd/galaxy.prx
+/kd/idcanager.prx,dist/flash0/kd/idcanager.prx
+/kd/march33.prx,dist/flash0/kd/march33.prx
+/kd/popcorn.prx,dist/flash0/kd/popcorn.prx
+/kd/systemctrl.prx,dist/flash0/kd/systemctrl.prx
+/kd/vshctrl.prx,dist/flash0/kd/vshctrl.prx
+/vsh/module/satelite.prx,dist/flash0/vsh/module/satelite.prx
+/vsh/module/recovery.prx,dist/flash0/vsh/module/recovery.prx
