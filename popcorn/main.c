@@ -58,7 +58,7 @@ int ReadFile(char *file, void *buf, int size)
 void RebootVSHWithError(u32 error)
 {
 	struct SceKernelLoadExecVSHParam param;
-	u32 vshmain_args[0x20/4];
+	u32 vshmain_args[0x400/4];
 
 	memset(&param, 0, sizeof(param));
 	memset(vshmain_args, 0, sizeof(vshmain_args));
@@ -98,6 +98,7 @@ int OnModuleStart(SceModule *mod)
 		if (use_dracula)
 		{
 			_sw(0x24050000 | sizeof(icon), mod->text_addr + 0x2734C);
+			_sw(x, mod->text_addr + 0x27378);
 		}
 
 		ClearCaches();
@@ -185,7 +186,7 @@ int sceIoReadPatched(SceUID fd, u8 *buf, int size)
 {
 	int res = sceIoRead(fd, buf, size);
 
-	if (res == size)
+	if (res == size && size > 0x41B)
 	{
 		if (buf[0x41B] == 0x27)
 			buf[0x41B] = 0x55;

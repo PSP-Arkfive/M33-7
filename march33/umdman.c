@@ -62,10 +62,10 @@ int sceUmdManRegisterInsertEjectUMDCallBack(int id, void *callback, void *arg)
 	u32 *mod =  (u32 *)sceKernelFindModuleByName("sceIsofs_driver");
 	u32 text_addr = *(mod+27);
 
-	_sw(0x00001021, text_addr+0x40DC);
-	_sw(0x00001021, text_addr+0x4114);
-	_sw(0x00001021, text_addr+0x41C8);
-	_sw(0x00001021, text_addr+0x43A4);
+	_sw(0x00001021, text_addr+0x404C);
+	_sw(0x00001021, text_addr+0x4084);
+	_sw(0x00001021, text_addr+0x4138);
+	_sw(0x00001021, text_addr+0x4314);
 
 	sceKernelDcacheWritebackAll();
 	sceKernelIcacheClearAll();

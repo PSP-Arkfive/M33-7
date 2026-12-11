@@ -15,6 +15,7 @@
 #include "umd9660_driver.h"
 #include <systemctrl.h>
 #include <systemctrl_se.h>
+#include <rebootexconfig.h>
 
 PSP_MODULE_INFO("SystemControl", 0x3007, 2, 1);
 const int module_sdk_version = 0x5000010;
@@ -165,12 +166,9 @@ int PatchExec3(void *buf, int *check, int isPlain, int res)
 
 	if ((u32)check[8/4] >= 0x52)
 	{
-		if (check[0x20/4] == -1)
+		if (IsStaticElf(buf))
 		{
-			if (IsStaticElf(buf))
-			{
-				check[0x20/4] = 3;
-			}
+			check[0x20/4] = 3;
 		}
 
 		return res;
@@ -916,13 +914,16 @@ int module_start(SceSize args, void *argp)
 	// Register primary stmod_handler
 	sctrlHENSetStartModuleHandler(OnModuleStart);
 
-	sctrlSESetUmdFile((char *)0x88fb0000);
-	SetConfig((SEConfig *)0x88fb0050);
-	sctrlSESetBootConfFileIndex(*(int *)0x88fb00c0);
+	RebootexConfigM33 *reboot_config = (void *)REBOOTEX_CONFIG;
+	SEConfigM33 saved_config = { 0 };
+	memcpy(&saved_config, reboot_config->config, sizeof(reboot_config->config));
+	sctrlSESetUmdFile(reboot_config->iso_filename);
+	SetConfig((SEConfig *)&saved_config);
+	sctrlSESetBootConfFileIndex(reboot_config->iso_mode);
 
-	testingtool = *(int *)0x88fb00cc;
-	ram2 = *(int *)0x88fb00c4;
-	ram8 = *(int *)0x88fb00c8;
+	testingtool = reboot_config->booted150;
+	ram2 = reboot_config->ram2;
+	ram8 = reboot_config->ram9;
 
 	ClearCaches();
 

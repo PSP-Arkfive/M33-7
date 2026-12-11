@@ -4,6 +4,7 @@
 #include <string.h>
 #include "main.h"
 #include "systemctrl_se.h"
+#include "sysmodpatches.h"
 
 #define CONFIG_MAGIC	0x47434553
 
@@ -51,7 +52,13 @@ int sctrlSESetConfigEx(SEConfig *config, int size)
 		return -1;
 	}
 
-	sceIoClose(fd);
+	if (sceIoClose(fd) < 0)
+	{
+		pspSdkSetK1(k1);
+		return -1;
+	}
+	if (size == sizeof(SEConfigM33))
+		SetConfig(config);
 	pspSdkSetK1(k1);
 	return 0;
 }

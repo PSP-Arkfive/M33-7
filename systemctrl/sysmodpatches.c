@@ -20,6 +20,7 @@
 #include <isofs_driver.h>
 #include <systemctrl.h>
 #include <systemctrl_se.h>
+#include <rebootexconfig.h>
 
 #include "sysmodpatches.h"
 #include "main.h"
@@ -162,7 +163,8 @@ int (* reboot_decompress)(u8 *dest, u32 destSize, const u8 *src, void *unk, void
 
 int LoadRebootex(u8 *dest, u32 destSize, const u8 *src, void *unk, void *unk2)
 {
-	u8 *output = (u8 *)0x88fb0000;
+	RebootexConfigM33 *reboot_config = (void *)REBOOTEX_CONFIG;
+	u8 *output = (u8 *)reboot_config;
 	for (int i = 0; i < 0x100; i++)
 	{
 		output[i] = 0;
@@ -171,14 +173,14 @@ int LoadRebootex(u8 *dest, u32 destSize, const u8 *src, void *unk, void *unk2)
 	char *theiso = sctrlSEGetUmdFile();
 	if (theiso)
 	{
-		strcpy((void *)0x88fb0000, theiso);
+		strncpy(reboot_config->iso_filename, theiso, sizeof(reboot_config->iso_filename) - 1);
 	}
 
-	memcpy((void *)0x88fb0050, &config, sizeof(SEConfigM33));
-	_sw(bootfile, 0x88fb00c0);
-	_sw(testingtool, 0x88fb00cc);
-	_sw(ram2, 0x88fb00c4);
-	_sw(ram8, 0x88fb00c8);
+	memcpy(reboot_config->config, &config, sizeof(reboot_config->config));
+	reboot_config->iso_mode = bootfile;
+	reboot_config->booted150 = testingtool;
+	reboot_config->ram2 = ram2;
+	reboot_config->ram9 = ram8;
 
 	u8 *rebootex;
 	switch(sceKernelGetModel())
