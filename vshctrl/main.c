@@ -221,10 +221,12 @@ int vctrlVSHExitVSHMenu(SEConfig *conf, char *videoiso, int disctype)
 {
 	int k1 = pspSdkSetK1(0);
 	int oldspeed = config.vshcpuspeed;
+	int changed = memcmp(&config, conf, sizeof(SEConfigM33)) != 0;
+	int result = 0;
 
-	vshmenu_ctrl = NULL;
 	memcpy(&config, conf, sizeof(SEConfigM33));
-	sctrlSESetConfig((SEConfig *)&config);
+	if (changed)
+		result = sctrlSESetConfig((SEConfig *)&config);
 
 	if (set)
 	{
@@ -254,10 +256,7 @@ int vctrlVSHExitVSHMenu(SEConfig *conf, char *videoiso, int disctype)
 		else
 		{
 			if (strcmp(sctrlSEGetUmdFile(), videoiso) == 0)
-			{
-				pspSdkSetK1(k1);
-				return 0;
-			}
+				goto done;
 
 			sctrlSEUmountUmd();
 		}
@@ -265,8 +264,10 @@ int vctrlVSHExitVSHMenu(SEConfig *conf, char *videoiso, int disctype)
 		sctrlSEMountUmdFromFile(videoiso, 0, 0);
 	}
 
+done:
+	vshmenu_ctrl = NULL;
 	pspSdkSetK1(k1);
-	return 0;
+	return result;
 }
 
 int sceIoDevctlPatched(const char *dev, unsigned int cmd, void *indata, int inlen, void *outdata, int outlen)

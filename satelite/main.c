@@ -197,8 +197,15 @@ int vshmenu_thread(SceSize args, void *argp)
 		button_func();
 	}
 
-	if (configchanged)
-		sctrlSESetConfig((SEConfig *)&config);
+	if (configchanged && (stopit == 2 || stopit == 3))
+	{
+		int result = sctrlSESetConfig((SEConfig *)&config);
+		if (result < 0)
+		{
+			printf("M33: failed to save VSH settings (0x%08X)\n", result);
+			stopit = 1;
+		}
+	}
 
 	if (stopit == 2)
 	{
@@ -220,7 +227,9 @@ int vshmenu_thread(SceSize args, void *argp)
 		disctype = videoisos[selected].disctype;
 	}
 
-	vctrlVSHExitVSHMenu((SEConfig *)&config, p, disctype);
+	int result = vctrlVSHExitVSHMenu((SEConfig *)&config, p, disctype);
+	if (result < 0)
+		printf("M33: failed to save VSH settings (0x%08X)\n", result);
 	return sceKernelExitDeleteThread(0);
 }
 
