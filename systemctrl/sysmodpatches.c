@@ -343,7 +343,7 @@ void PatchInitLoadExecAndMediaSync(u32 text_addr)
 
 			if (theiso)
 			{
-				if (strncmp(theiso, "ms0:/", 5) == 0)
+				if (strncmp(theiso, "ms0:/", 5) == 0 || strncmp(theiso, "ef0:/", 5) == 0)
 				{
 					if (config.umdmode == MODE_UMD)
 					{
@@ -489,7 +489,7 @@ void PatchIsofsDriver(u32 text_addr)
 
 	if (iso)
 	{
-		if (strstr(iso, "ms0:/") == iso)
+		if (strstr(iso, "ms0:/") == iso || strstr(iso, "ef0:/") == iso)
 		{
 			if (config.umdmode == MODE_OE_LEGACY)
 			{
@@ -645,7 +645,7 @@ void OnImposeLoad(u32 text_addr)
 
 		if (theiso)
 		{
-			if (strncmp(theiso, "ms0:/", 5) == 0)
+			if (strncmp(theiso, "ms0:/", 5) == 0 || strncmp(theiso, "ef0:/", 5) == 0)
 			{
 				if (config.umdmode == MODE_OE_LEGACY)
 				{
