@@ -19,7 +19,7 @@ jobs:
     steps:
       - name: Dependencies
         run: |
-          apk add clang build-base automake autoconf zlib-dev python3 zip curl unzip sudo gcc g++
+          apk add clang build-base automake autoconf zlib-dev python3 zip curl unzip sudo gcc g++ zlib-static
 
       - name: Cloning and Building lastest pspsdk
         run: |
