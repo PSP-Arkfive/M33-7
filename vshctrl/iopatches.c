@@ -26,12 +26,13 @@ int vpbpinited = 0, isoindex = 0, cachechanged = 0;
 VirtualPbp vpbp;
 VirtualPbp *cache = NULL;
 u8 referenced[32];
+char* isopath = "ms0:/ISO";
 
 int GetIsoIndex(const char *file)
 {
 	char number[5];
 
-	if (strstr(file, "ms0:/PSP/GAME/MMMMMISO") != file)
+	if (strstr(file, "/PSP/GAME/MMMMMISO") != file+4)
 		return -1;
 
 	char *p = strchr(file+17, '/');
@@ -49,6 +50,8 @@ int CorruptIconPatch(char *name)
 {
 	char path[256];
 	sprintf(path, "ms0:/PSP/GAME/%s%%/EBOOT.PBP", name);
+	path[0] = isopath[0];
+	path[1] = isopath[1];
 
 	SceIoStat stat;
 	memset(&stat, 0, sizeof(stat));
@@ -87,7 +90,10 @@ int ReadCache()
 
 	for (i = 0; i < 0x10; i++)
 	{
-		fd = sceIoOpen("ms0:/PSP/SYSTEM/isocache.bin", PSP_O_RDONLY, 0);
+		char* isocache = "ms0:/PSP/SYSTEM/isocache.bin";
+		isocache[0] = isopath[0];
+		isocache[1] = isopath[1];
+		fd = sceIoOpen(isocache, PSP_O_RDONLY, 0);
 
 		if (fd >= 0)
 			break;
@@ -126,7 +132,10 @@ int SaveCache()
 
 	for (i = 0; i < 0x10; i++)
 	{
-		fd = sceIoOpen("ms0:/PSP/SYSTEM/isocache.bin", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
+		char* isocache = "ms0:/PSP/SYSTEM/isocache.bin";
+		isocache[0] = isopath[0];
+		isocache[1] = isopath[1];
+		fd = sceIoOpen(isocache, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
 
 		if (fd >= 0)
 			break;
@@ -196,9 +205,11 @@ SceUID sceIoDopenPatched(const char *dirname)
 		return res;
 	}
 
-	if (strcmp(dirname, "ms0:/PSP/GAME") == 0)
+	if (strcmp(dirname+4, "/PSP/GAME") == 0)
 	{
 		game = 1;
+		isopath[0] = dirname[0];
+		isopath[1] = dirname[1];
 	}
 
 	pspSdkSetK1(k1);
@@ -236,11 +247,11 @@ int sceIoDreadPatched(SceUID fd, SceIoDirent *dir)
 		{
 			if (isodfd < 0 && !overiso)
 			{
-				isodfd = sceIoDopen("ms0:/ISO");
+				isodfd = sceIoDopen(isopath);
 
 				if (isodfd >= 0)
 				{
-					SceUID probe_fd = sceIoDopen("ms0:/ISO");
+					SceUID probe_fd = sceIoDopen(isopath);
 					if (probe_fd >= 0)
 					{
 						SceIoDirent probe;
@@ -295,7 +306,8 @@ NEXT:
 
 					if (!FIO_S_ISDIR(dir->d_stat.st_mode))
 					{
-						strcpy(fullpath, "ms0:/ISO/");
+						strcpy(fullpath, isopath);
+						strcat(fullpath, "/");
 						strcat(fullpath, dir->d_name);
 
 						if (IsCached(fullpath, &dir->d_stat.sce_st_mtime, &vpbp))
