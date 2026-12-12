@@ -97,7 +97,7 @@ _vshctrl:
 _recovery:
 	make -C recovery
 	cp recovery/recovery.prx dist/flash0/vsh/module/recovery.prx
-#	psp-packer/psp-packer -i recovery/recovery.prx -o dist/flash0/vsh/module/recovery.prx -d $(FW_NUM)
+	psp-packer/psp-packer -i recovery/recovery.prx -o dist/flash0/vsh/module/recovery.prx -d $(FW_NUM)
 
 clean:
 	rm -rf dist

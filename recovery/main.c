@@ -18,8 +18,9 @@
 #include "recovery_usb.h"
 #include "recovery_launch.h"
 #include <pspreg.h>
+#include <systemctrl.h>
 
-PSP_MODULE_INFO("Recovery mode", 0x1000, 1, 0);
+PSP_MODULE_INFO("Recovery mode", 0x800, 1, 0);
 
 #define printf myDebugScreenPrintf
 #define RGB(r, g, b) (0xFF000000 | ((b)<<16) | ((g)<<8) | (r))
@@ -394,7 +395,7 @@ static int recovery_thread(SceSize args, void *argp) {
 			param.argp = PROGRAM;
 			param.key = "updater";
 
-			sceKernelLoadExecVSHMs1(PROGRAM, &param);
+			sctrlKernelLoadExecVSHMs1(PROGRAM, &param);
 		}
 
 		else if (result == 4)
@@ -737,7 +738,7 @@ static int recovery_thread(SceSize args, void *argp) {
 				}
 				return 0;
 			}
-			sceKernelExitVSHVSH(NULL); 
+			sceKernelExitGame(); 
 		}
 
 		scePowerTick(0);

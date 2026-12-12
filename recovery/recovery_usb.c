@@ -35,7 +35,7 @@ static int load_usb_module(const char *path)
 	{
 		cleanup = sceKernelUnloadModule(module);
 		if (cleanup < 0)
-			Kprintf("Recovery USB module unload failed: 0x%08X\n", (unsigned int)cleanup);
+			sceKernelPrintf("Recovery USB module unload failed: 0x%08X\n", (unsigned int)cleanup);
 		return result < 0 ? result : status;
 	}
 	return 0;
@@ -96,7 +96,7 @@ failed:
 	cleanup = recovery_usb_stop();
 	if (cleanup < 0)
 	{
-		Kprintf("Recovery USB start failed: 0x%08X; cleanup failed: 0x%08X\n",
+		sceKernelPrintf("Recovery USB start failed: 0x%08X; cleanup failed: 0x%08X\n",
 		        (unsigned int)result, (unsigned int)cleanup);
 		return cleanup;
 	}

@@ -93,7 +93,7 @@ static int overlay_renderer(SceSize args, void *argp)
       if (result < 0)
       {
          if (result != last_error)
-            Kprintf("Recovery overlay error: 0x%08X\n", (unsigned int)result);
+            sceKernelPrintf("Recovery overlay error: 0x%08X\n", (unsigned int)result);
          last_error = result;
          sceKernelDelayThread(16667);
          continue;
@@ -139,7 +139,7 @@ int myDebugScreenStartOverlay(void)
    {
       int cleanup = sceKernelDeleteThread(overlay_thread);
       if (cleanup < 0)
-         Kprintf("Recovery display thread cleanup failed: 0x%08X\n", (unsigned int)cleanup);
+         sceKernelPrintf("Recovery display thread cleanup failed: 0x%08X\n", (unsigned int)cleanup);
       overlay_thread = -1;
       myDebugScreenStopOverlay();
       return result;
@@ -155,7 +155,7 @@ int myDebugScreenStopOverlay(void)
       result = sceKernelTerminateDeleteThread(overlay_thread);
       if (result < 0)
       {
-         Kprintf("Recovery display thread cleanup failed: 0x%08X\n", (unsigned int)result);
+         sceKernelPrintf("Recovery display thread cleanup failed: 0x%08X\n", (unsigned int)result);
          return result;
       }
       overlay_thread = -1;
@@ -165,7 +165,7 @@ int myDebugScreenStopOverlay(void)
       result = sceKernelFreePartitionMemory(overlay_memory);
       if (result < 0)
       {
-         Kprintf("Recovery display memory cleanup failed: 0x%08X\n", (unsigned int)result);
+         sceKernelPrintf("Recovery display memory cleanup failed: 0x%08X\n", (unsigned int)result);
          return result;
       }
       overlay_memory = -1;
