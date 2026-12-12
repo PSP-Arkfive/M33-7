@@ -752,13 +752,13 @@ void PatchLoadCore()
 	u32 text_addr = mod->text_addr;
 
 	/* Patch calls and references to sceKernelCheckExecFile */
-	_sw((u32)sceKernelCheckExecFilePatched, text_addr + FWOFS502(0x84A4, 0x8514, 0x84C4, 0x8660));
+	_sw((u32)sceKernelCheckExecFilePatched, text_addr + FWOFS502(0x84A4, FWOFS555(0x8514, 0x85D4), 0x84C4, 0x8660));
 	MAKE_CALL(text_addr + FWOFS(0x1628, 0x1628, 0x1578), sceKernelCheckExecFilePatched);
 	MAKE_CALL(text_addr + FWOFS(0x1678, 0x1678, 0x15C8), sceKernelCheckExecFilePatched);
 	MAKE_CALL(text_addr + FWOFS(0x49D8, 0x49DC, 0x49D4), sceKernelCheckExecFilePatched);
 
 	/* Change switch table */
-	_sw(_lw(text_addr + FWOFS(0x89C0, 0x8A4C, 0x8B64)), text_addr + FWOFS(0x89DC, 0x8A68, 0x8B80));
+	_sw(_lw(text_addr + FWOFS(0x89C0, FWOFS555(0x8A4C, 0x8B10), 0x8B64)), text_addr + FWOFS(0x89DC, FWOFS555(0x8A68, 0x8B2C), 0x8B80));
 
 	/* Patch 2 functions called by sceKernelProbeExecutableObject */
 	ProbeExec1 = (void *)(text_addr + FWOFS(0x61D8, 0x61DC, 0x61D4));
@@ -773,7 +773,7 @@ void PatchLoadCore()
 
 	/* Allow higher firmware modules to load */
 	// movz a0, zero, a1 -> mov a0, zero (5.70: bnez a2 -> nop)
-	_sw(FWOFS502(0x00002021, 0x00002021, 0x00002021, 0), text_addr + FWOFS502(0x7CD8, 0x7D44, 0x7CF4, 0x7E40));
+	_sw(FWOFS502(0x00002021, 0x00002021, 0x00002021, 0), text_addr + FWOFS502(0x7CD8, FWOFS555(0x7D44, 0x7DE4), 0x7CF4, 0x7E40));
 
 	// Allow ModuleMgrForKernel to load sdk kernel modules
 	_sw(0, text_addr + FWOFS(0x6888, 0x688C, 0x6884));
@@ -795,33 +795,33 @@ void PatchModuleMgr()
 	u32 text_addr = mod->text_addr;
 
 	/* Patch ModuleMgr sceKernelCheckExec calls */
-	MAKE_JUMP(text_addr + FWOFS(0x8024, 0x8328, 0x8038), sceKernelCheckExecFilePatched);
+	MAKE_JUMP(text_addr + FWOFS(0x8024, FWOFS555(0x8328, 0x8478), 0x8038), sceKernelCheckExecFilePatched);
 
 	/* NoDeviceCheckPatch  */
 	_sw(0, text_addr + 0x760); // sceKernelLoadModule (User)
-	_sw(0x24020000, text_addr + FWOFS(0x7BC, 0x7BC, 0x7C0)); // sceKernelLoadModule (User)
+	_sw(0x24020000, text_addr + FWOFS(0x7BC, FWOFS555(0x7BC, 0x7C0), 0x7C0)); // sceKernelLoadModule (User)
 
-	_sw(0, text_addr + FWOFS(0x2BE4, 0x2DEC, 0x2CA0)); // sceKernelLoadModuleVSH
-	_sw(0, text_addr + FWOFS(0x2C3C, 0x2E44, 0x2CFC)); // sceKernelLoadModuleVSH
-	_sw(0x10000009, text_addr + FWOFS(0x2C68, 0x2E70, 0x2D28)); // sceKernelLoadModuleVSH
+	_sw(0, text_addr + FWOFS(0x2BE4, FWOFS555(0x2DEC, 0x2E2C), 0x2CA0)); // sceKernelLoadModuleVSH
+	_sw(0, text_addr + FWOFS(0x2C3C, FWOFS555(0x2E44, 0x2E84), 0x2CFC)); // sceKernelLoadModuleVSH
+	_sw(0x10000009, text_addr + FWOFS(0x2C68, FWOFS555(0x2E70, 0x2EB0), 0x2D28)); // sceKernelLoadModuleVSH
 
-	_sw(0, text_addr + FWOFS(0x2F90, 0x3198, 0x3034)); // sceKernelLoadModule (Kernel)
-	_sw(0, text_addr + FWOFS(0x2FE4, 0x31EC, 0x308C)); // sceKernelLoadModule (Kernel)
-	_sw(0x10000010, text_addr + FWOFS(0x3010, 0x3218, 0x30B8)); // sceKernelLoadModule (Kernel)
+	_sw(0, text_addr + FWOFS(0x2F90, FWOFS555(0x3198, 0x31E0), 0x3034)); // sceKernelLoadModule (Kernel)
+	_sw(0, text_addr + FWOFS(0x2FE4, FWOFS555(0x31EC, 0x3234), 0x308C)); // sceKernelLoadModule (Kernel)
+	_sw(0x10000010, text_addr + FWOFS(0x3010, FWOFS555(0x3218, 0x3260), 0x30B8)); // sceKernelLoadModule (Kernel)
 
-	PartitionCheck = (void *)(text_addr + FWOFS(0x78F4, 0x7BB8, 0x785C));
-	MAKE_CALL(text_addr + FWOFS(0x5F3C, 0x61A4, 0x5D8C), PartitionCheckPatched);
-	MAKE_CALL(text_addr + FWOFS(0x62B8, 0x6520, 0x6108), PartitionCheckPatched);
+	PartitionCheck = (void *)(text_addr + FWOFS(0x78F4, FWOFS555(0x7BB8, 0x7D08), 0x785C));
+	MAKE_CALL(text_addr + FWOFS(0x5F3C, FWOFS555(0x61A4, 0x6234), 0x5D8C), PartitionCheckPatched);
+	MAKE_CALL(text_addr + FWOFS(0x62B8, FWOFS555(0x6520, 0x65B0), 0x6108), PartitionCheckPatched);
 
 	// Add in some patches from TyRaNiD to allow modules before init
 	// to be queried with sceKernelQueryModuleInfo
-	_sw(0, text_addr + FWOFS(0x3F6C, 0x4174, 0x3F60));
-	_sw(0, text_addr + FWOFS(0x3FB4, 0x41BC, 0x3FA8));
-	_sw(0, text_addr + FWOFS(0x3FCC, 0x41D4, 0x3FC0));
+	_sw(0, text_addr + FWOFS(0x3F6C, FWOFS555(0x4174, 0x41EC), 0x3F60));
+	_sw(0, text_addr + FWOFS(0x3FB4, FWOFS555(0x41BC, 0x4234), 0x3FA8));
+	_sw(0, text_addr + FWOFS(0x3FCC, FWOFS555(0x41D4, 0x424C), 0x3FC0));
 
 	// New Patches in 3.70+ to replace the ApplyPspRelSection stuff
-	MAKE_JUMP(text_addr + FWOFS(0x817C, 0x8480, 0x8138), sceKernelCreateThreadPatched);
-	MAKE_JUMP(text_addr + FWOFS(0x81C4, 0x84C8, 0x8180), sceKernelStartThreadPatched);
+	MAKE_JUMP(text_addr + FWOFS(0x817C, FWOFS555(0x8480, 0x85D0), 0x8138), sceKernelCreateThreadPatched);
+	MAKE_JUMP(text_addr + FWOFS(0x81C4, FWOFS555(0x84C8, 0x8618), 0x8180), sceKernelStartThreadPatched);
 }
 
 void PatchMemlmd()
@@ -831,15 +831,15 @@ void PatchMemlmd()
 
 	if (sceKernelGetModel() == 0)
 	{
-		MAKE_CALL(text_addr + FWOFS502(0x10D8, 0x10D8, 0x10C4, 0x1170), UnsignCheckPatched);
-		MAKE_CALL(text_addr + FWOFS502(0x112C, 0x112C, 0x1118, 0x11C4), UnsignCheckPatched);
-		UnsignCheck = (void *)(text_addr + FWOFS502(0xF10, 0xF10, 0xEFC, 0xFA8));
+		MAKE_CALL(text_addr + FWOFS502(0x10D8, FWOFS555(0x10D8, 0x10C4), 0x10C4, 0x1170), UnsignCheckPatched);
+		MAKE_CALL(text_addr + FWOFS502(0x112C, FWOFS555(0x112C, 0x1118), 0x1118, 0x11C4), UnsignCheckPatched);
+		UnsignCheck = (void *)(text_addr + FWOFS502(0xF10, FWOFS555(0xF10, 0xEFC), 0xEFC, 0xFA8));
 
-		MAKE_CALL(text_addr + FWOFS502(0xE10, 0xE10, 0xDFC, 0xEA8), KDecryptPatched);
-		MAKE_CALL(text_addr + FWOFS502(0xE74, 0xE74, 0xE60, 0xF0C), KDecryptPatched);
+		MAKE_CALL(text_addr + FWOFS502(0xE10, FWOFS555(0xE10, 0xDFC), 0xDFC, 0xEA8), KDecryptPatched);
+		MAKE_CALL(text_addr + FWOFS502(0xE74, FWOFS555(0xE74, 0xE60), 0xE60, 0xF0C), KDecryptPatched);
 		KDecrypt = (void *)(text_addr + 0x134);
 
-		SetKeys = (void *)(text_addr + FWOFS502(0x1158, 0x1158, 0x1144, 0x11F0));
+		SetKeys = (void *)(text_addr + FWOFS502(0x1158, FWOFS555(0x1158, 0x1144), 0x1144, 0x11F0));
 	}
 	else
 	{
@@ -864,8 +864,8 @@ void PatchMesgLed()
 	{
 		MAKE_CALL(text_addr + 0x1878, MDecryptPatched); // vsh m 0 sceMesgLed_driver_55E4F665
 		MAKE_CALL(text_addr + 0x1DAC, MDecryptPatched); // user m 0 sceMesgLed_driver_DFF0F308
-		MAKE_CALL(text_addr + FWOFS(0x3418, 0x34A8, 0x34A8), MDecryptPatched); // updater pbp m 0 sceMesgLed_driver_AA59DE09
-		MAKE_CALL(text_addr + FWOFS(0x37D4, 0x3864, 0x3864), MDecryptPatched); // game pbp m 0 sceMesgLed_driver_5FDB29F3 (world tour soccer ADF305F0)
+		MAKE_CALL(text_addr + FWOFS(0x3418, FWOFS555(0x34A8, 0x3538), 0x34A8), MDecryptPatched); // updater pbp m 0 sceMesgLed_driver_AA59DE09
+		MAKE_CALL(text_addr + FWOFS(0x37D4, FWOFS555(0x3864, 0x38F4), 0x3864), MDecryptPatched); // game pbp m 0 sceMesgLed_driver_5FDB29F3 (world tour soccer ADF305F0)
 		MAKE_CALL(text_addr + 0x1E7C, MDecryptPatched);
 		MDecrypt = (void *)(text_addr + 0xE0);
 	}

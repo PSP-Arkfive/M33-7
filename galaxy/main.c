@@ -93,7 +93,7 @@ int OpenIso()
 		if (umdfd > 0)
 		{
 			if (sctrlHENIsTestingTool())
-				_sw(umdfd, text_addr + FWOFS(0x5BC4, 0x6B48, 0x8824));
+				_sw(umdfd, text_addr + FWOFS(0x5BC4, FWOFS555(0x6B48, 0x6B88), 0x8824));
 			else
 				_sw(umdfd, text_addr + FWOFS(0x5BA4, 0x6B48, 0x8824));
 
@@ -128,11 +128,11 @@ int OpenUmdImage()
 
 	if (sctrlHENIsTestingTool())
 	{
-		_sw(0xE0000800, text_addr + FWOFS(0x5BD4, 0x6B58, 0x8834));
-		_sw(9, text_addr + FWOFS(0x5BDC, 0x6B60, 0x883C));
-		_sw(discsize, text_addr + FWOFS(0x5BF0, 0x6B74, 0x8850));
-		_sw(discsize, text_addr  + FWOFS(0x5BF8, 0x6B7C, 0x8858));
-		_sw(0, text_addr + FWOFS(0x5B80, 0x6AFC, 0x87D4));
+		_sw(0xE0000800, text_addr + FWOFS(0x5BD4, FWOFS555(0x6B58, 0x6B98), 0x8834));
+		_sw(9, text_addr + FWOFS(0x5BDC, FWOFS555(0x6B60, 0x6BA0), 0x883C));
+		_sw(discsize, text_addr + FWOFS(0x5BF0, FWOFS555(0x6B74, 0x6BB4), 0x8850));
+		_sw(discsize, text_addr  + FWOFS(0x5BF8, FWOFS555(0x6B7C, 0x6BBC), 0x8858));
+		_sw(0, text_addr + FWOFS(0x5B80, FWOFS555(0x6AFC, 0x6B3C), 0x87D4));
 	}
 	else
 	{
@@ -232,7 +232,7 @@ int sceIoClosePatched(SceUID fd)
 	{
 		umdfd = -1;
 		if (sctrlHENIsTestingTool())
-			_sw(umdfd, text_addr + FWOFS(0x5BC4, 0x6B48, 0x8824));
+			_sw(umdfd, text_addr + FWOFS(0x5BC4, FWOFS555(0x6B48, 0x6B88), 0x8824));
 		else
 			_sw(umdfd, text_addr + FWOFS(0x5BA4, 0x6B48, 0x8824));
 
@@ -263,14 +263,14 @@ int sceKernelStartThreadPatched(SceUID thid, SceSize arglen, void *argp)
 
 		if (sctrlHENIsTestingTool())
 		{
-			_sw(0x3c028000, text_addr + FWOFS(0x3308, 0x3350, 0x38C8));
-			MAKE_CALL(text_addr + FWOFS(0x331C, 0x3364, 0x38DC), OpenUmdImage);
-			MAKE_CALL(text_addr + FWOFS(0x3938, 0x3A70, 0x4058), ReadUmdFile);
-			MAKE_CALL(text_addr + FWOFS(0x4DFC, 0x5070, 0x56C0), ReadUmdFile);
-			MAKE_JUMP(text_addr + FWOFS(0x51FC, 0x60F8, 0x7B9C), sceIoClosePatched);
-			WaitMemStick = (void *)(text_addr + FWOFS(0x2F50, 0x2F98, 0x34B4));
-			LockFdMutex = (void *)(text_addr + FWOFS(0x44B4, 0x4770, 0x4DC0));
-			UnlockFdMutex = (void *)(text_addr + FWOFS(0x450C, 0x47E0, 0x4E30));
+			_sw(0x3c028000, text_addr + FWOFS(0x3308, FWOFS555(0x3350, 0x3370), 0x38C8));
+			MAKE_CALL(text_addr + FWOFS(0x331C, FWOFS555(0x3364, 0x3384), 0x38DC), OpenUmdImage);
+			MAKE_CALL(text_addr + FWOFS(0x3938, FWOFS555(0x3A70, 0x3A90), 0x4058), ReadUmdFile);
+			MAKE_CALL(text_addr + FWOFS(0x4DFC, FWOFS555(0x5070, 0x5090), 0x56C0), ReadUmdFile);
+			MAKE_JUMP(text_addr + FWOFS(0x51FC, FWOFS555(0x60F8, 0x6124), 0x7B9C), sceIoClosePatched);
+			WaitMemStick = (void *)(text_addr + FWOFS(0x2F50, FWOFS555(0x2F98, 0x2FB8), 0x34B4));
+			LockFdMutex = (void *)(text_addr + FWOFS(0x44B4, FWOFS555(0x4770, 0x4790), 0x4DC0));
+			UnlockFdMutex = (void *)(text_addr + FWOFS(0x450C, FWOFS555(0x47E0, 0x4800), 0x4E30));
 		}
 		else
 		{

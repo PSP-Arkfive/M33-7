@@ -643,13 +643,13 @@ void DoAnyUmd()
 
 	u32 text_addr = mod->text_addr;
 
-	address[0] = text_addr + FWOFS(0x1F58, 0x1F58, 0x2534);
-	restore[0] = _lw(text_addr + FWOFS(0x1F58, 0x1F58, 0x2534));
-	MAKE_CALL(text_addr + FWOFS(0x1F58, 0x1F58, 0x2534), UmdReadPatched);
+	address[0] = text_addr + FWOFS(0x1F58, FWOFS555(0x1F58, 0x2534), 0x2534);
+	restore[0] = _lw(text_addr + FWOFS(0x1F58, FWOFS555(0x1F58, 0x2534), 0x2534));
+	MAKE_CALL(text_addr + FWOFS(0x1F58, FWOFS555(0x1F58, 0x2534), 0x2534), UmdReadPatched);
 
-	address[1] = text_addr + FWOFS(0x6A5C, 0x6A5C, 0x7B80);
-	restore[1] = _lw(text_addr + FWOFS(0x6A5C, 0x6A5C, 0x7B80));
-	MAKE_JUMP(text_addr + FWOFS(0x6A5C, 0x6A5C, 0x7B80), sceUmdManGetUmdDiscInfoPatched);
+	address[1] = text_addr + FWOFS(0x6A5C, FWOFS555(0x6A5C, 0x79EC), 0x7B80);
+	restore[1] = _lw(text_addr + FWOFS(0x6A5C, FWOFS555(0x6A5C, 0x79EC), 0x7B80));
+	MAKE_JUMP(text_addr + FWOFS(0x6A5C, FWOFS555(0x6A5C, 0x79EC), 0x7B80), sceUmdManGetUmdDiscInfoPatched);
 
 	mod = sceKernelFindModuleByName("sceUmdMan_driver");
 	text_addr = mod->text_addr;

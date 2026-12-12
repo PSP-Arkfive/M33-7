@@ -203,16 +203,16 @@ int LoadRebootex(u8 *dest, u32 destSize, const u8 *src, void *unk, void *unk2)
 
 void PatchLoadExec(u32 text_addr)
 {
-	MAKE_CALL(text_addr + FWOFS(0x27DC, 0x2898, LOADEXEC570(0x2BA8, 0x2DF4)), LoadRebootex);
-	_sw(0x3C0188fc, text_addr + FWOFS(0x2820, 0x28DC, LOADEXEC570(0x2BF4, 0x2E40)));
+	MAKE_CALL(text_addr + FWOFS(0x27DC, FWOFS555(0x2898, 0x2900), LOADEXEC570(0x2BA8, 0x2DF4)), LoadRebootex);
+	_sw(0x3C0188fc, text_addr + FWOFS(0x2820, FWOFS555(0x28DC, 0x2944), LOADEXEC570(0x2BF4, 0x2E40)));
 
 	// Allow LoadExecVSH in whatever user level
-	_sw(FWOFS(0x1000000b, 0x1000000b, 0x1000000c), text_addr + FWOFS(0x1EA8, 0x1F8C, LOADEXEC570(0x21E8, 0x243C)));
-	_sw(0, text_addr + FWOFS(0x1EE8, 0x1FCC, LOADEXEC570(0x222C, 0x2480)));
+	_sw(FWOFS(0x1000000b, 0x1000000b, 0x1000000c), text_addr + FWOFS(0x1EA8, FWOFS555(0x1F8C, 0x1FF4), LOADEXEC570(0x21E8, 0x243C)));
+	_sw(0, text_addr + FWOFS(0x1EE8, FWOFS555(0x1FCC, 0x2034), LOADEXEC570(0x222C, 0x2480)));
 
 	// Allow ExitVSHVSH in whatever user level
-	_sw(0x10000008, text_addr + FWOFS(0x1494, 0x1550, 0x1674));
-	_sw(0, text_addr + FWOFS(0x14C8, 0x1584, 0x16A8));
+	_sw(0x10000008, text_addr + FWOFS(0x1494, FWOFS555(0x1550, 0x15B8), 0x1674));
+	_sw(0, text_addr + FWOFS(0x14C8, FWOFS555(0x1584, 0x15EC), 0x16A8));
 
 	reboot_decompress = (void *)(text_addr);
 }

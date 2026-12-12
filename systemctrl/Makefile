@@ -5,15 +5,18 @@ INCDIR = ../include
 CFLAGS = -Os -G0 -Wall -fshort-wchar -fno-pic -mno-check-zero-division
 CXXFLAGS = $(CFLAGS) -fno-exceptions -fno-rtti
 ASFLAGS = $(CFLAGS)
+ifdef FW_TT
+CFLAGS += -DFW_TT=1
+endif
 
 BUILD_PRX = 1
 PRX_EXPORTS = exports.exp
 
 USE_KERNEL_LIBC=1
 USE_KERNEL_LIBS=1
-FW ?= 500
-PSP_FW_VERSION = $(FW)
-NIDMAP_FW ?= $(FW)
+FW_NUM ?= 500
+PSP_FW_VERSION = $(FW_NUM)
+NIDMAP_FW ?= $(FW_NUM)
 
 LIBDIR = ../lib
 LDFLAGS = -nostartfiles -nodefaultlibs

@@ -34,8 +34,8 @@ int sctrlKernelSetDevkitVersion(int version)
 	int high = version >> 16;
 	int low = version & 0xFFFF;
 
-	_sh(high, FWOFS(0x880112F4, 0x880111B0, 0x880118C0));
-	_sh(low, FWOFS(0x880112FC, 0x880111B8, 0x880118C8));
+	_sh(high, FWOFS(0x880112F4, FWOFS555(0x880111B0, 0x880111EC), 0x880118C0));
+	_sh(low, FWOFS(0x880112FC, FWOFS555(0x880111B8, 0x880111F4), 0x880118C8));
 
 	ClearCaches();
 
@@ -121,7 +121,7 @@ int sctrlKernelLoadExecVSHWithApitype(int apitype, const char *file, struct SceK
 {
 	int k1 = pspSdkSetK1(0);
 	SceModule *mod = sceKernelFindModuleByName("sceLoadExec");
-	int (* LoadExecVSH)(int apitype, const char *file, struct SceKernelLoadExecVSHParam *param, int unk2) = (void *)(mod->text_addr + FWOFS(0x1E58, 0x1F3C, (sceKernelGetModel() == 4 ? 0x23F0 : 0x219C)));
+	int (* LoadExecVSH)(int apitype, const char *file, struct SceKernelLoadExecVSHParam *param, int unk2) = (void *)(mod->text_addr + FWOFS(0x1E58, FWOFS555(0x1F3C, 0x1FA4), (sceKernelGetModel() == 4 ? 0x23F0 : 0x219C)));
 	int res = LoadExecVSH(apitype, file, param, 0x10000);
 	pspSdkSetK1(k1);
 
