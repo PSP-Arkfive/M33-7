@@ -4,6 +4,7 @@
 #include <pspinit.h>
 #include <psputilsforkernel.h>
 #include <psploadcore.h>
+#include <pspkdebug.h>
 #include <stdio.h>
 #include <string.h>
 #include <pspsysmem_kernel.h>
@@ -14,6 +15,7 @@
 #include "sysmodpatches.h"
 #include "malloc.h"
 #include "umd9660_driver.h"
+#include "relocation_compat.h"
 #include <systemctrl.h>
 #include <systemctrl_se.h>
 #include <rebootexconfig.h>
@@ -746,10 +748,36 @@ void PatchSyscall(u32 funcaddr, void *newfunc)
 	}
 }
 
+static ApplyPspRelSection originalApplyPspRelSection;
+
+static int ApplyPspRelSectionPatched(uint32_t *bases, uint32_t *addresses,
+		uint32_t *sizes, int segments, const PspRelocation *relocations, int count)
+{
+	return ApplySingleSegmentGpRelocations(originalApplyPspRelSection, bases,
+			addresses, sizes, segments, relocations, count);
+}
+
 void PatchLoadCore()
 {
 	SceModule *mod = sceKernelFindModuleByName("sceLoaderCore");
 	u32 text_addr = mod->text_addr;
+
+	u32 apply_offset = FWOFS(0x5AC8, 0x5ACC, 0x5AC4);
+	u32 call1_offset = FWOFS(0x5268, 0x526C, 0x5264);
+	u32 call2_offset = FWOFS(0x532C, 0x5330, 0x5328);
+	u32 apply_call = 0x0C000000 | (((text_addr + apply_offset) >> 2) & 0x03FFFFFF);
+	if (mod->text_size >= apply_offset + 8 &&
+	    _lw(text_addr + apply_offset) == 0x27BDFFD0 &&
+	    _lw(text_addr + apply_offset + 4) == 0xAFBE0020 &&
+	    _lw(text_addr + call1_offset) == apply_call &&
+	    _lw(text_addr + call2_offset) == apply_call) {
+		originalApplyPspRelSection = (ApplyPspRelSection)(text_addr + apply_offset);
+		MAKE_CALL(text_addr + call1_offset, ApplyPspRelSectionPatched);
+		MAKE_CALL(text_addr + call2_offset, ApplyPspRelSectionPatched);
+	}
+	else {
+		Kprintf("M33: unsupported LoadCore relocation call sites\n");
+	}
 
 	/* Patch calls and references to sceKernelCheckExecFile */
 	_sw((u32)sceKernelCheckExecFilePatched, text_addr + FWOFS502(0x84A4, FWOFS555(0x8514, 0x85D4), 0x84C4, 0x8660));
