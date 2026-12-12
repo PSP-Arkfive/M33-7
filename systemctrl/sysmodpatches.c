@@ -102,13 +102,13 @@ void PatchUmdCache(u32 text_addr)
 		if (sceKernelBootFrom() == PSP_BOOT_MS)
 		{
 			// Make umdcache exit inmediately so it doesn't alloc memory
-			_sw(0x03E00008, text_addr + FWOFS(0xB94, 0xD00, 0xDC0));
-			_sw(0x24020001, text_addr + FWOFS(0xB98, 0xD04, 0xDC4));
+			_sw(0x03E00008, text_addr + FWOFS(0xB94, FWOFS555(0xD00, 0xDC0), 0xDC0));
+			_sw(0x24020001, text_addr + FWOFS(0xB98, FWOFS555(0xD04, 0xDC4), 0xDC4));
 
 			ClearCaches();
 
 			// Unprotect memory
-			u32 *prot = (u32 *) 0xbc000040;
+			volatile u32 *prot = (volatile u32 *) 0xbc000040;
 			int i;
 
 			for (i = 0; i < 0x10; i++)
