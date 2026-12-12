@@ -108,7 +108,7 @@ void PatchUmdCache(u32 text_addr)
 			ClearCaches();
 
 			// Unprotect memory
-			u32 *prot = (u32 *) 0xbc000040;
+			volatile u32 *prot = (volatile u32 *) 0xbc000040;
 			int i;
 
 			for (i = 0; i < 0x10; i++)
