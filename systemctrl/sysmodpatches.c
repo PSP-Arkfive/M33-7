@@ -11,6 +11,7 @@
 #include <pspsysevent.h>
 #include <psploadcore.h>
 #include <pspsysmem_kernel.h>
+#include <pspkerror.h>
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -75,7 +76,7 @@ typedef struct SysMemPartition
 	PartitionData *data;
 } SysMemPartition;
 
-void ApplyMemory()
+int ApplyMemory()
 {
 	if (ram2 != 0 && (ram2+ram8) <= 52)
 	{
@@ -83,6 +84,28 @@ void ApplyMemory()
 		SysMemPartition *partition;
 		u32 user_size;
 
+#if _PSP_FW_VERSION == 570
+		if (sceKernelGetModel() == 4)
+		{
+			if (ram8 == 0)
+			{
+				SceModule *mod = sceKernelFindModuleByName("sceLoadExec");
+				if (!mod || !mod->text_addr || mod->text_size < 0x2244)
+					return SCE_KERNEL_ERROR_ERROR;
+
+				u32 addr = mod->text_addr + 0x2240;
+				u32 opcode = _lw(addr);
+				if (opcode != 0x0205200B && opcode != 0)
+					return SCE_KERNEL_ERROR_ERROR;
+
+				// An empty partition 8 cannot hold LoadExec's reboot thread stack.
+				_sw(0, addr);
+				ClearCaches();
+			}
+
+			GetPartition = (void *) 0x88003E30;
+		}
+#endif
 		user_size = (ram2*1024*1024);
 		partition = GetPartition(PSP_MEMORY_PARTITION_USER);
 		partition->size = user_size;
@@ -92,7 +115,16 @@ void ApplyMemory()
 		partition->size = (ram8*1024*1024);
 		partition->address = 0x88800000 + user_size;
 		partition->data->size = (((partition->size >> 8) << 9) | 0xFC);
+#if _PSP_FW_VERSION == 570
+		if (sceKernelGetModel() == 4)
+		{
+			volatile u32 *prot = (volatile u32 *) 0xbc000040;
+			for (int i = 0; i < 0x10; i++)
+				prot[i] = 0xFFFFFFFF;
+		}
+#endif
 	}
+	return 0;
 }
 
 void PatchUmdCache(u32 text_addr)
@@ -260,13 +292,17 @@ int CheckSfoPatched(char *sfo, SceSize size, void *gameinfo)
 		if (largememory)
 		{
 			sctrlHENSetMemory(52, 0);
-			ApplyMemory();
+			int res = ApplyMemory();
+			if (res < 0)
+				return res;
 		}
 	}
 	else
 	{
-		ApplyMemory();
+		int res = ApplyMemory();
 		ram2 = 0;
+		if (res < 0)
+			return res;
 	}
 
 	return CheckSfo(sfo, size, gameinfo);

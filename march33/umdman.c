@@ -1,5 +1,6 @@
 #include <pspsdk.h>
 #include <pspkernel.h>
+#include <fwoffsets.h>
 
 #include "psperror.h"
 #include "umdman.h"
@@ -62,10 +63,10 @@ int sceUmdManRegisterInsertEjectUMDCallBack(int id, void *callback, void *arg)
 	u32 *mod =  (u32 *)sceKernelFindModuleByName("sceIsofs_driver");
 	u32 text_addr = *(mod+27);
 
-	_sw(0x00001021, text_addr+0x404C);
-	_sw(0x00001021, text_addr+0x4084);
-	_sw(0x00001021, text_addr+0x4138);
-	_sw(0x00001021, text_addr+0x4314);
+	_sw(0x00001021, text_addr+FWOFS(0x404C, 0x404C, 0x4048));
+	_sw(0x00001021, text_addr+FWOFS(0x4084, 0x4084, 0x4080));
+	_sw(0x00001021, text_addr+FWOFS(0x4138, 0x4138, 0x4134));
+	_sw(0x00001021, text_addr+FWOFS(0x4314, 0x4314, 0x4310));
 
 	sceKernelDcacheWritebackAll();
 	sceKernelIcacheClearAll();

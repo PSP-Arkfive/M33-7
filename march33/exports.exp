@@ -74,6 +74,13 @@ PSP_EXPORT_FUNC_NID(sceUmdGetDriveStatus, 0x0F2D9908)
 PSP_EXPORT_FUNC_NID(sceUmdDeactivate, 0xE83742BA)
 PSP_EXPORT_FUNC_NID(sceUmdClearDriveStatus, 0x085E7AFF)
 PSP_EXPORT_FUNC_NID(sceUmdCancelWaitDriveStat, 0xF8E0D303)
+################################################################################
+# FW 5.70
+################################################################################
+PSP_EXPORT_FUNC_NID(sceUmd_659587F7, 0x4614C646)
+PSP_EXPORT_FUNC_NID(sceUmdSetDriveStatus, 0xE27A8367)
+PSP_EXPORT_FUNC_NID(sceUmdCheckMedium, 0x53887B02)
+PSP_EXPORT_FUNC_NID(sceUmdGetDriveStatus, 0x5F6A779D)
 PSP_EXPORT_END
 
 PSP_EXPORT_START(sceUmdMan_driver, 0x11, 0x0001)
@@ -93,6 +100,13 @@ PSP_EXPORT_FUNC_NID(sceUmdManUnRegisterInsertEjectUMDCallBack, 0x31699C86)
 PSP_EXPORT_FUNC_NID(sceUmdManIsDvdDrive, 0x988597A2)
 PSP_EXPORT_FUNC_NID(sceUmdManRegisterInsertEjectUMDCallBack, 0x63B69CE1)
 PSP_EXPORT_FUNC_NID(sceUmdManRegisterImposeCallBack, 0xB54D5BE8)
+################################################################################
+# FW 5.70
+################################################################################
+PSP_EXPORT_FUNC_NID(sceUmdManUnRegisterInsertEjectUMDCallBack, 0x9024507B)
+PSP_EXPORT_FUNC_NID(sceUmdManIsDvdDrive, 0x68E8F10D)
+PSP_EXPORT_FUNC_NID(sceUmdManRegisterInsertEjectUMDCallBack, 0x7C8214E5)
+PSP_EXPORT_FUNC_NID(sceUmdManRegisterImposeCallBack, 0xE91EC2C9)
 PSP_EXPORT_END
 
 PSP_EXPORT_START(sceUmd9660_driver, 0x11, 0x0001)
@@ -108,6 +122,12 @@ PSP_EXPORT_FUNC_NID(sceUmd9660_driver_C7CD9CE8, 0xD582142B)
 PSP_EXPORT_FUNC_NID(sceUmd9660_driver_2C6C3F4C, 0x7BF6DE7C)
 PSP_EXPORT_FUNC_NID(sceUmd9660_driver_44EF600C, 0xB15139FE)
 PSP_EXPORT_FUNC_NID(sceUmd9660_driver_C7CD9CE8, 0xDF36DCB6)
+################################################################################
+# FW 5.70
+################################################################################
+PSP_EXPORT_FUNC_NID(sceUmd9660_driver_2C6C3F4C, 0x17DC16B3)
+PSP_EXPORT_FUNC_NID(sceUmd9660_driver_44EF600C, 0x1953DA15)
+PSP_EXPORT_FUNC_NID(sceUmd9660_driver_C7CD9CE8, 0x1AF074D7)
 PSP_EXPORT_END
 
 PSP_END_EXPORTS
