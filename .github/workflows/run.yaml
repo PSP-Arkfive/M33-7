@@ -1,0 +1,85 @@
+name: M33-7
+on:
+  push:
+    branches:
+      - main
+      - cross-fw
+  pull_request:
+    paths-ignore:
+      - 'README.md'
+      - 'LICENSE'
+      - '**/README.md'
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: pspdev/pspdev
+    steps:
+      - name: Dependencies
+        run: |
+          apk add clang build-base automake autoconf zlib-dev python3 zip curl unzip sudo gcc g++ zlib-static
+
+      - name: Cloning and Building lastest pspsdk
+        run: |
+          git clone https://github.com/pspdev/pspsdk
+
+      - name: Bootstrap sdk and build
+        working-directory: pspsdk
+        run: |
+          ./build-and-install.sh
+        env:
+          PSPDEV: /usr/local/pspdev
+          PATH: /usr/local/pspdev/bin:/usr/local/bin:/usr/bin:/bin
+
+      - name: Clone psp-cfw-sdk
+        run: |
+          git clone --depth=1 https://github.com/pspdev/psp-cfw-sdk.git
+
+      - name: Build psp-cfw-sdk
+        working-directory: psp-cfw-sdk
+        run: |
+          make
+          make install
+        env:
+          PSPDEV: /usr/local/pspdev
+          PATH: /usr/local/pspdev/bin:/usr/local/bin:/usr/bin:/bin
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Build
+        run: |
+          ./build.sh
+
+      - name: Compress
+        run: |
+          cd dist
+          zip -r ../M33-7.zip .
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: m33-release
+          path: M33-7.zip
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v8
+        with:
+          name: m33-release
+          path: .
+      - name:
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: latest
+          name: M33-7 Release
+          files: M33-7.zip
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
