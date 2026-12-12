@@ -84,15 +84,8 @@ int LoadExecVSHCommonPatched(int apitype, char *file, struct SceKernelLoadExecVS
 			sctrlSESetBootConfFileIndex(BOOT_MODE_NORMAL);
 		}
 
-		if (isofile[0] == 'e' && isofile[1] == 'f'){
-			apitype = 0x125;
-		}
-		else {
-			apitype = 0x120;
-		}
-
 		pspSdkSetK1(k1);
-		return sctrlKernelLoadExecVSHWithApitype(apitype, bootfile, param);
+		return sctrlKernelLoadExecVSHWithApitype(0x120, bootfile, param);
 	}
 
 	else if (file && param && strstr(file, "EBOOT.BIN"))
