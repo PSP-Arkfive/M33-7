@@ -560,6 +560,11 @@ int module_start(SceSize args, void *argp)
 	MAKE_CALL(mod->text_addr + FWOFS(0x1974, FWOFS555(0x1A30, 0x1A98), LOADEXEC570(0x1C78, 0x1EAC)), LoadExecVSHCommonPatched);
 	MAKE_CALL(mod->text_addr + FWOFS(0x199C, FWOFS555(0x1A58, 0x1AC0), LOADEXEC570(0x1CA0, 0x1ED4)), LoadExecVSHCommonPatched);
 
+#if _PSP_FW_VERSION == 570
+	if (sceKernelGetModel() == 4)
+		MAKE_CALL(mod->text_addr + 0x1F9C, LoadExecVSHCommonPatched);
+#endif
+
 	PatchSyscall(FindProc("sceRTC_Service", "sceRtc", 0xE7C27D1B), sceRtcGetCurrentClockLocalTimePatched);
 
 	sctrlSEGetConfig((SEConfig *)&config);
