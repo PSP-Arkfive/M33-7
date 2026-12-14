@@ -1,4 +1,3 @@
-#include <assert.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
@@ -9,62 +8,116 @@
 int doMenu(char *picks[], int count, int selected, char *message, int x, int y);
 
 static u32 color;
-static int samples;
-static int heading, normal, selected, status;
-static int current_y, last_row, first_row;
+static int current_x, current_y, frame, samples, input_count, mock_error;
+static int rows[2][27], headings, footers;
+static u32 colors[2][27];
 static const unsigned int *buttons;
 
 void myDebugScreenSetTextColor(u32 value) { color = value; }
-void myDebugScreenSetXY(int x, int y) { (void)x; current_y = y; }
+void myDebugScreenSetXY(int x, int y) { current_x = x; current_y = y; }
+
 void myDebugScreenPrintf(const char *format, ...)
 {
-	char text[128];
 	va_list args;
+	const char *text;
+	int item;
+
 	va_start(args, format);
-	vsnprintf(text, sizeof(text), format, args);
-	va_end(args);
-	if (strcmp(text, " Recovery mode\n") == 0)
-		heading = color == 0xFF0000FF;
-	else if (strncmp(text, " First ", 7) == 0)
+	if (strcmp(format, " %s") == 0)
 	{
-		normal = color == 0xFFFFFFFF;
-		first_row = current_y;
+		text = va_arg(args, const char *);
+		frame++;
+		if (strcmp(text, "Test") == 0 && current_y == 1 && color == 0xFF0000FF)
+			headings++;
 	}
-	else if (strncmp(text, " Second ", 8) == 0)
-		selected = color == 0xFF0000FF;
-	else if (strncmp(text, " Last ", 6) == 0 && color == 0xFF0000FF)
-		last_row = current_y;
-	else if (strstr(text, "----") != NULL)
-		status = color == 0xFF0000FF;
+	else if (strcmp(format, " %-64s\n") == 0)
+	{
+		text = va_arg(args, const char *);
+		if (sscanf(text, "Item%d", &item) == 1 && frame >= 0 && frame < 2 && item >= 0 && item < 27)
+		{
+			rows[frame][item] = current_y;
+			colors[frame][item] = color;
+		}
+	}
+	else if (strchr(format, '*') && current_y == 32 && color == 0xFF0000FF)
+	{
+		footers++;
+	}
+	va_end(args);
 }
+
 int sceCtrlReadBufferPositive(SceCtrlData *pad, int count)
 {
-	assert(count == 1);
 	memset(pad, 0, sizeof(*pad));
+	if (count != 1 || samples >= input_count)
+	{
+		mock_error = 1;
+		pad->Buttons = samples++ % 2 ? 0 : PSP_CTRL_CROSS;
+		return -1;
+	}
 	pad->Buttons = buttons[samples++];
 	return 1;
 }
 
+static void reset_test(const unsigned int *input, int count)
+{
+	memset(rows, 0xff, sizeof(rows));
+	memset(colors, 0, sizeof(colors));
+	frame = -1;
+	samples = headings = footers = mock_error = 0;
+	buttons = input;
+	input_count = count;
+}
+
 int main(void)
 {
-	char *items[] = { "First", "Second", NULL };
-	char *long_items[] = { "First", "2", "3", "4", "5", "6", "7", "8",
-		"9", "10", "11", "12", "13", "14", "15", "Last" };
-	static const unsigned int select_buttons[] = { PSP_CTRL_CROSS, 0 };
-	static const unsigned int wrap_buttons[] = { PSP_CTRL_UP, 0, PSP_CTRL_CROSS, 0 };
-	static const unsigned int return_buttons[] = { PSP_CTRL_DOWN, 0, PSP_CTRL_CROSS, 0 };
+	char names[27][8];
+	char *items[27];
+	static const unsigned int wrap[] = { PSP_CTRL_UP, 0, PSP_CTRL_CROSS, 0 };
+	static const unsigned int cancel[] = { PSP_CTRL_TRIANGLE, 0 };
+	int i, result;
 
-	buttons = select_buttons;
-	assert(doMenu(items, 2, 1, "Test", 0, 7) == 1);
-	assert(heading && normal && selected && status);
-	samples = 0;
-	buttons = wrap_buttons;
-	assert(doMenu(long_items, 16, 0, "Test", 2, 7) == 15);
-	assert(last_row == 19);
-	samples = 0;
-	first_row = -1;
-	buttons = return_buttons;
-	assert(doMenu(long_items, 16, 15, "Test", 2, 7) == 0);
-	assert(first_row == 7);
+	for (i = 0; i < 27; i++)
+	{
+		snprintf(names[i], sizeof(names[i]), "Item%d", i);
+		items[i] = names[i];
+	}
+
+	reset_test(wrap, sizeof(wrap) / sizeof(wrap[0]));
+	result = doMenu(items, 16, 0, "Test", 2, 7);
+	if (result != 15 || frame != 1 || headings != 2 || footers != 2 ||
+	    current_x != 0 || current_y != 30 || mock_error)
+	{
+		fprintf(stderr, "Configuration menu navigation failed\n");
+		return 1;
+	}
+	for (i = 0; i < 16; i++)
+	{
+		if (rows[0][i] != i + 7 || rows[1][i] != i + 7 ||
+		    colors[1][i] != (i == 15 ? 0xFF0000FF : 0xFFFFFFFF))
+		{
+			fprintf(stderr, "Configuration item %d did not remain visible\n", i);
+			return 1;
+		}
+	}
+
+	reset_test(wrap, sizeof(wrap) / sizeof(wrap[0]));
+	result = doMenu(items, 27, 0, "Test", 2, 7);
+	if (result != 26 || frame != 1 || rows[0][0] != 7 || rows[0][22] != 29 ||
+	    rows[0][23] != -1 || rows[1][3] != -1 || rows[1][4] != 7 ||
+	    rows[1][26] != 29 || headings != 2 || footers != 2 ||
+	    current_x != 0 || current_y != 30 || mock_error)
+	{
+		fprintf(stderr, "Long menu scrolling failed\n");
+		return 1;
+	}
+
+	reset_test(cancel, sizeof(cancel) / sizeof(cancel[0]));
+	result = doMenu(items, 8, 0, "Test", 2, 7);
+	if (result != -1 || current_x != 0 || current_y != 30 || mock_error)
+	{
+		fprintf(stderr, "Cancel message placement failed\n");
+		return 1;
+	}
 	return 0;
 }

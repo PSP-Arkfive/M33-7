@@ -197,11 +197,11 @@ static int recovery_thread(SceSize args, void *argp) {
 	(void)argp;
 	myDebugScreenInit();
 	char *items[] = { "Toggle USB", "Configuration -> ", "Run program at /PSP/GAME/RECOVERY/EBOOT.PBP", "Advanced -> ", "CPU Speed ->", "Plugins ->", "Registry hacks ->", "Exit", 0 };
-	char *mainmsg = "Main menu";
+	char *mainmsg = "\nM33 Recovery mode\nMain menu";
 	char *advitems[] = { "Back", "Advanced configuration ->", "Toggle USB (flash0)", "Toggle USB (flash1)", "Toggle USB (flash2)", "Toggle USB (flash3)", "Format flash1 and reset settings" };
-	char *advmsg = "Advanced";
+	char *advmsg = "\nM33 Recovery Mode\nAdvanced";
 	char *conitems[] = { "Back", "", "", "Game folder homebrew", "Autorun program at /PSP/GAME/BOOT/EBOOT.PBP", "", "", "", "", "Use M33 network update", "", "", "XMB plugins", "GAME plugins", "POPS plugins", "" };
-	char *conmsg = "Configuration";
+	char *conmsg = "\nM33 Recovery mode\nConfiguration";
 	char *adconitems[] = { "Back", "Plain modules in UMD/ISO", "" };
 	char *speeditems[] = { "Back", "", "" };
 	char *regitems[] = { "Back", "", "Activate WMA", "Activate Flash Player" };
@@ -270,7 +270,7 @@ static int recovery_thread(SceSize args, void *argp) {
 						sprintf(bootbin, "Execute BOOT.BIN in UMD/ISO (currently: %s)", config.executebootbin ? "Enabled" : "Disabled");
 						adconitems[2] = bootbin;
 
-						result = doMenu(adconitems, 3, 0, "Advanced configuration", 2, 7);
+						result = doMenu(adconitems, 3, 0, "\nM33 Recovery Mode\nAdvanced configuration", 2, 7);
 
 						if(result == 0 || result == -1) { printf(" > Back..."); delay(1000000); break; }
 
@@ -336,7 +336,7 @@ static int recovery_thread(SceSize args, void *argp) {
 				conitems[11] = charge;
 				conitems[15] = version;
 
-				result = doMenu(conitems, 16, oldselection, conmsg, 2, 7);
+				result = doMenu(conitems, sizeof(conitems)/sizeof(conitems[0]), oldselection, conmsg, 2, 7);
 				
 				if(result == 0 || result == -1) { printf(" > Back..."); delay(1000000); o = 0; }
 				else if(result == 1) 
@@ -463,7 +463,7 @@ static int recovery_thread(SceSize args, void *argp) {
 				speeditems[1] = vshspeed;
 				speeditems[2] = umdspeed;				
 
-				result = doMenu(speeditems, 3, oldselection, "CPU Speed", 2, 7);
+				result = doMenu(speeditems, 3, oldselection, "\nM33 Recovery mode\nCPU Speed", 2, 7);
 
 				if (result > 0)
 				{
@@ -674,7 +674,7 @@ static int recovery_thread(SceSize args, void *argp) {
 
 				regitems[1] = button;
 
-				result = doMenu(regitems, 4, 0, "Registry Hacks", 2, 7);
+				result = doMenu(regitems, 4, 0, "\nM33 Recovery mode\nRegistry Hacks", 2, 7);
 
 				if(result == 0) 
 				{ 

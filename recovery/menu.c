@@ -8,6 +8,8 @@
 
 #define SELECTBUTTON PSP_CTRL_CROSS
 #define CANCELBUTTON PSP_CTRL_TRIANGLE
+#define FOOTER_ROW 32
+#define STATUS_ROW (FOOTER_ROW - 2)
 #define RGB(r, g, b) (0xFF000000 | ((b)<<16) | ((g)<<8) | (r))
 #define printf myDebugScreenPrintf
 #define setTextColor myDebugScreenSetTextColor
@@ -17,7 +19,7 @@
 int doMenu(char* picks[], int count, int selected, char* message, int x, int y) {
 	int done = 0;
 	int first = 0;
-	int visible = 20 - y;
+	int visible = STATUS_ROW - y;
 	while (!done) {
 		SceCtrlData pad;
 		int onepressed = 0;
@@ -25,7 +27,6 @@ int doMenu(char* picks[], int count, int selected, char* message, int x, int y) 
 		
 		setXY(0, 1);
 		setTextColor(RGB(255, 0, 0));
-		printf(" Recovery mode\n");
 		/*setTextColor(RGB(216, 216, 216));
 		printf(" by harleyg\n\n");
 		setTextColor(RGB(0, 0, 0));*/
@@ -49,8 +50,8 @@ int doMenu(char* picks[], int count, int selected, char* message, int x, int y) 
 			}
 		}
 		setTextColor(RGB(255, 0, 0));
-		setXY(0, 20);
-		printf(" ------------------------------------------------------------------ \n\n");
+		setXY(0, FOOTER_ROW);
+		printf(" ****************************************************************** \n\n");
 			
 		while (!onepressed) {
 			sceCtrlReadBufferPositive(&pad, 1);
@@ -71,5 +72,6 @@ int doMenu(char* picks[], int count, int selected, char* message, int x, int y) 
 					(pad.Buttons & PSP_CTRL_DOWN));
 		}
 	}
+	setXY(0, STATUS_ROW);
 	return selected;
 }
