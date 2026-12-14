@@ -3,6 +3,9 @@
 #include <psperror.h>
 #include <pspusb.h>
 #include <pspusbstor.h>
+#ifdef FW_TT
+#include <kubridge.h>
+#endif
 #include <string.h>
 
 #include "recovery_usb.h"
@@ -26,6 +29,10 @@ static int load_usb_module(const char *path)
 	SceUID module;
 	error_step = path + sizeof("flash0:/kd/") - 1;
 	module = sceKernelLoadModule(path, 0, NULL);
+#ifdef FW_TT
+	if (module == (int)SCE_KERR_PROHIBIT_LOADMODULE_DEVICE)
+		module = kuKernelLoadModule(path, 0, NULL);
+#endif
 	if (module == (int)SCE_KERR_EXCLUSIVE_LOAD)
 		return 0;
 	if (module < 0)
@@ -54,9 +61,13 @@ int recovery_usb_toggle(void)
 	static const char *const modules[] = {
 		"flash0:/kd/semawm.prx",
 		"flash0:/kd/usbstor.prx",
+#ifndef FW_TT
 		"flash0:/kd/usbstormgr.prx",
+#endif
 		"flash0:/kd/usbstorms.prx",
+#ifndef FW_TT
 		"flash0:/kd/usbstorboot.prx"
+#endif
 	};
 	unsigned int i;
 	int result, cleanup;

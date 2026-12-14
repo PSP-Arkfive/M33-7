@@ -16,6 +16,8 @@
 
 int doMenu(char* picks[], int count, int selected, char* message, int x, int y) {
 	int done = 0;
+	int first = 0;
+	int visible = 20 - y;
 	while (!done) {
 		SceCtrlData pad;
 		int onepressed = 0;
@@ -29,15 +31,21 @@ int doMenu(char* picks[], int count, int selected, char* message, int x, int y) 
 		setTextColor(RGB(0, 0, 0));*/
 		printf(" %s", message);
 
-		for(i=0;i<count;i++) {
+		if (selected < first)
+			first = selected;
+		else if (selected >= first + visible)
+			first = selected - visible + 1;
+
+		for(i=0;i<visible && first+i<count;i++) {
+			int index = first + i;
 			setXY(x, y+i);
-			if(picks[i] == 0) break;
-			if(selected == i) {
+			if(picks[index] == 0) break;
+			if(selected == index) {
 				setTextColor(RGB(255, 0, 0));
-				printf(" %s\n", picks[i]);
+				printf(" %-64s\n", picks[index]);
 			} else {
 				setTextColor(RGB(255, 255, 255));
-				printf(" %s\n", picks[i]);
+				printf(" %-64s\n", picks[index]);
 			}
 		}
 		setTextColor(RGB(255, 0, 0));

@@ -11,6 +11,9 @@ CFLAGS += -DFW_TT=1
 endif
 
 LIBS = -lpspsdk -lansic -lpspsystemctrl_user -lpspusb -lpspreg -lpsppower -lpspdisplay -lpspge -lpspctrl
+ifdef FW_TT
+LIBS += -lpspkubridge
+endif
 BUILD_PRX = 1
 PRX_EXPORTS = exports.exp
 LDFLAGS = -nostartfiles

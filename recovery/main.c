@@ -110,13 +110,14 @@ int set_registry_value(const char *dir, const char *name, unsigned int val)
         return ret;
 }
 
+#if 0
 int ReadLine(SceUID fd, char *str)
 {
 	char ch = 0;
 	int n = 0;
 
 	while (1)
-	{	
+	{
 		if (sceIoRead(fd, &ch, 1) != 1)
 			return n;
 
@@ -131,35 +132,37 @@ int ReadLine(SceUID fd, char *str)
 			n++;
 		}
 	}
-	
 }
+
+char plugins[11][64];
+char *plugins_p[16];
+u8 plugcon[15];
+int nvsh = 0, ngame = 0, npops = 0;
+#endif
 
 #define PROGRAM "ms0:/PSP/GAME/RECOVERY/EBOOT.PBP"
 
 char hide[64], noumd[64], region[64];
 char bootbin[128];
-char plugins[11][64];
 char vshspeed[64], umdspeed[64];
-char freereg[64];
-char *plugins_p[16];
-u8	plugcon[15];
 char button[50];
-int nvsh = 0, ngame = 0, npops = 0;
 
-char *regions[12] =
+char *regions[14] =
 {
 	"Disabled",
 	"Japan",
 	"America",
 	"Europe",
-	"",
-	"",
-	"",
+	"Korea",
+	"United Kingdom",
+	"Mexico",
 	"Australia/New Zealand",
-	"",
-	"",
+	"East",
+	"Taiwan",
 	"Russia",
-	""
+	"China",
+	"Debug Type I",
+	"Debug Type II"
 };
 
 static void next_cpu_speed(int *cpu, int *bus)
@@ -183,17 +186,23 @@ static void next_cpu_speed(int *cpu, int *bus)
 	*bus = buses[0];
 }
 
+static void not_implemented(void)
+{
+	printf(" > not implemented yet");
+	delay(1500000);
+}
+
 static int recovery_thread(SceSize args, void *argp) {
 	(void)args;
 	(void)argp;
 	myDebugScreenInit();
 	char *items[] = { "Toggle USB", "Configuration -> ", "Run program at /PSP/GAME/RECOVERY/EBOOT.PBP", "Advanced -> ", "CPU Speed ->", "Plugins ->", "Registry hacks ->", "Exit", 0 };
 	char *mainmsg = "Main menu";
-	char *advitems[] = { "Back", "Advanced configuration -> ", "Toggle USB (flash0)", "Toggle USB (flash1)" };
+	char *advitems[] = { "Back", "Advanced configuration ->", "Toggle USB (flash0)", "Toggle USB (flash1)", "Toggle USB (flash2)", "Toggle USB (flash3)", "Format flash1 and reset settings" };
 	char *advmsg = "Advanced";
-	char *conitems[] = { "Back", "", "", "", "" };
+	char *conitems[] = { "Back", "", "", "Game folder homebrew", "Autorun program at /PSP/GAME/BOOT/EBOOT.PBP", "", "", "", "", "Use M33 network update", "", "", "XMB plugins", "GAME plugins", "POPS plugins", "" };
 	char *conmsg = "Configuration";
-	char *adconitems[] = { "Back", "" };
+	char *adconitems[] = { "Back", "Plain modules in UMD/ISO", "" };
 	char *speeditems[] = { "Back", "", "" };
 	char *regitems[] = { "Back", "", "Activate WMA", "Activate Flash Player" };
 	int p = 1, u, o;
@@ -221,9 +230,9 @@ static int recovery_thread(SceSize args, void *argp) {
 			while(u) 
 			{
 				clearScreen();
-				result = doMenu(advitems, 4, 0, advmsg, 2, 7);
+				result = doMenu(advitems, 7, 0, advmsg, 2, 7);
 				
-				if(result == 0) 
+				if(result == 0 || result == -1)
 				{ 
 					int usb_result = recovery_usb_stop();
 					if (usb_result < 0)
@@ -237,10 +246,9 @@ static int recovery_thread(SceSize args, void *argp) {
 					u = 0; 
 				}
 
-				else if (result == 2 || result == 3)
+				else if (result >= 2 && result <= 6)
 				{
-					printf(" > Flash USB unavailable");
-					delay(1500000);
+					not_implemented();
 				}
 
 				else if (result == 1)
@@ -260,23 +268,18 @@ static int recovery_thread(SceSize args, void *argp) {
 						}
 
 						sprintf(bootbin, "Execute BOOT.BIN in UMD/ISO (currently: %s)", config.executebootbin ? "Enabled" : "Disabled");
-						adconitems[1] = bootbin;
+						adconitems[2] = bootbin;
 
-						result = doMenu(adconitems, 2, 0, "Advanced configuration", 2, 7);
-
-						if (result != 0 && result != -1)
-						{
-							if (!configchanged)
-							{
-								configchanged = 1;
-							}						
-						}
+						result = doMenu(adconitems, 3, 0, "Advanced configuration", 2, 7);
 
 						if(result == 0 || result == -1) { printf(" > Back..."); delay(1000000); break; }
 
 						if (result == 1)
+							not_implemented();
+						else if (result == 2)
 						{
 							config.executebootbin = !config.executebootbin;
+							configchanged = 1;
 							printf(" > Execute BOOT.BIN in UMD/ISO: %s", config.executebootbin ? "Enabled" : "Disabled");
 							delay(1100000);
 						}
@@ -295,7 +298,8 @@ static int recovery_thread(SceSize args, void *argp) {
 
 			while(o) 
 			{
-				char skip[96];				
+				char skip[96], vshmenu[64], usbdevice[64], pictures[64], charge[64], version[64];
+				const char *usb_devices[] = { "Memory Stick", "Flash 0", "Flash 1", "Flash 2", "Flash 3", "UMD Disc" };
 
 				clearScreen();
 				if (!configchanged)
@@ -314,69 +318,96 @@ static int recovery_thread(SceSize args, void *argp) {
 				sprintf(noumd, "UMD ISO mode (currently: %s)",
 					config.umdmode >= MODE_UMD && config.umdmode <= MODE_NP9660 ? umd_modes[config.umdmode] : "Unknown");
 				sprintf(region, "Fake region (currently: %s)",
-					config.fakeregion >= 0 && config.fakeregion <= 10 ? regions[config.fakeregion] : "Unknown");
+					config.fakeregion >= 0 && config.fakeregion <= 13 ? regions[config.fakeregion] : "Unknown");
 
 				conitems[1] = skip;
 				conitems[2] = hide;
-				conitems[3] = noumd;
-				conitems[4] = region;
+				sprintf(vshmenu, "Use VshMenu (currently: %s)", config.novshmenu ? "Disabled" : "Enabled");
+				sprintf(usbdevice, "XMB USB Device (currently: %s)",
+					config.usbdevice >= 0 && config.usbdevice <= 5 ? usb_devices[config.usbdevice] : "Unknown");
+				sprintf(pictures, "Hide PIC0/PIC1 (currently: %s)", config.hidepics ? "Enabled" : "Disabled");
+				sprintf(charge, "USB charging (PSP-2000+) (currently: %s)", config.usbcharge ? "Enabled" : "Disabled");
+				sprintf(version, "Use version.txt (currently: %s)", config.versiontxt ? "Enabled" : "Disabled");
+				conitems[5] = noumd;
+				conitems[6] = region;
+				conitems[7] = vshmenu;
+				conitems[8] = usbdevice;
+				conitems[10] = pictures;
+				conitems[11] = charge;
+				conitems[15] = version;
 
-				result = doMenu(conitems, 5, oldselection, conmsg, 2, 7);
+				result = doMenu(conitems, 16, oldselection, conmsg, 2, 7);
 				
-				if (result != 0 && result != -1)
-				{
-					if (!configchanged)
-					{
-						configchanged = 1;
-					}
-				}
-
 				if(result == 0 || result == -1) { printf(" > Back..."); delay(1000000); o = 0; }
 				else if(result == 1) 
 				{ 
 					config.skiplogo = !config.skiplogo;
+					configchanged = 1;
 					printf(" > Skip SCE logo: %s", (config.skiplogo) ? "Enabled" : "Disabled");
 					delay(1100000); 
 				}
 				else if(result == 2) 
 				{ 
 					config.hidecorrupt = !config.hidecorrupt;
+					configchanged = 1;
 					printf(" > Hide corrupt icons: %s", (config.hidecorrupt) ? "Enabled" : "Disabled"); 
 					delay(1100000); 
 				}
-				else if (result == 3)
+				else if (result == 5)
 				{
-					if (config.umdmode < MODE_UMD || config.umdmode >= MODE_NP9660)
-						config.umdmode = MODE_UMD;
+					if (config.umdmode == MODE_UMD)
+						config.umdmode = MODE_MARCH33;
+					else if (config.umdmode == MODE_MARCH33)
+						config.umdmode = MODE_NP9660;
+					else if (config.umdmode == MODE_NP9660)
+						config.umdmode = MODE_OE_LEGACY;
 					else
-						config.umdmode++;
+						config.umdmode = MODE_UMD;
+					configchanged = 1;
 					printf(" > UMD ISO mode: %s", umd_modes[config.umdmode]);
-					oldselection = 3;
 					delay(1100000);
 				}
-
-				if (result == 4)
+				else if (result == 6)
 				{
-					if (config.fakeregion < 0 || config.fakeregion >= 10)
+					if (config.fakeregion < 0 || config.fakeregion >= 13)
 						config.fakeregion = 0;
 					else
 						config.fakeregion++;
-
-					if (config.fakeregion == FAKE_REGION_KOREA)
-						config.fakeregion = FAKE_REGION_AUSTRALIA;
-					else if (config.fakeregion == FAKE_REGION_HONGKONG)
-						config.fakeregion = FAKE_REGION_RUSSIA;
-					else if (config.fakeregion == FAKE_REGION_CHINA)
-						config.fakeregion = FAKE_REGION_DISABLED;
-
-					oldselection = 4;
-
+					configchanged = 1;
 					delay(300000);
 				}
-				else if (result != -1 && result != 3)
+				else if (result == 7)
 				{
-					oldselection = 0;
+					config.novshmenu = !config.novshmenu;
+					configchanged = 1;
 				}
+				else if (result == 8)
+				{
+					config.usbdevice = config.usbdevice >= 0 && config.usbdevice < 5 ? config.usbdevice + 1 : 0;
+					configchanged = 1;
+				}
+				else if (result == 10)
+				{
+					config.hidepics = !config.hidepics;
+					configchanged = 1;
+				}
+				else if (result == 11)
+				{
+					config.usbcharge = !config.usbcharge;
+					configchanged = 1;
+				}
+				else if (result == 15)
+				{
+					config.versiontxt = !config.versiontxt;
+					configchanged = 1;
+				}
+				else if (result == 3 || result == 4 || result == 9 ||
+				         (result >= 12 && result <= 14))
+				{
+					not_implemented();
+				}
+				if (result > 0)
+					oldselection = result;
 
 				scePowerTick(0);
 			}
@@ -482,19 +513,20 @@ static int recovery_thread(SceSize args, void *argp) {
 
 		if (result == 5)
 		{
-			
+#if 0
+			/* Legacy conf.bin state is not consumed by the M33-7 plugin loader. */
 			while (1)
 			{
 				clearScreen();
 
-				SceUID fd; 
+				SceUID fd;
 				int i;
 				char *p;
 
 				ngame = 0;
 				nvsh = 0;
 				npops = 0;
-			
+
 				memset(plugcon, 0, 15);
 
 				fd = sceIoOpen("ms0:/seplugins/conf.bin", PSP_O_RDONLY, 0777);
@@ -503,7 +535,7 @@ static int recovery_thread(SceSize args, void *argp) {
 
 				memset(plugins, 0, sizeof(plugins));
 
-				fd= sceIoOpen("ms0:/seplugins/vsh.txt", PSP_O_RDONLY, 0777);
+				fd = sceIoOpen("ms0:/seplugins/vsh.txt", PSP_O_RDONLY, 0777);
 				if (fd >= 0)
 				{
 					for (i = 0; i < 5; i++)
@@ -515,21 +547,20 @@ static int recovery_thread(SceSize args, void *argp) {
 							{
 								strcpy(plugins[i+1], p+1);
 							}
-						
-							strcat(plugins[i+1], " [VSH]");							
-							nvsh++;	
+
+							strcat(plugins[i+1], " [VSH]");
+							nvsh++;
 						}
 						else
 						{
 							break;
 						}
 					}
-				
+
 					sceIoClose(fd);
 				}
 
 				fd = sceIoOpen("ms0:/seplugins/game.txt", PSP_O_RDONLY, 0777);
-
 				if (fd >= 0)
 				{
 					for (i = 0; i < 5; i++)
@@ -541,9 +572,9 @@ static int recovery_thread(SceSize args, void *argp) {
 							{
 								strcpy(plugins[i+nvsh+1], p+1);
 							}
-						
+
 							strcat(plugins[i+nvsh+1], " [GAME]");
-							ngame++;	
+							ngame++;
 						}
 						else
 						{
@@ -553,9 +584,8 @@ static int recovery_thread(SceSize args, void *argp) {
 
 					sceIoClose(fd);
 				}
-				
-				fd = sceIoOpen("ms0:/seplugins/pops.txt", PSP_O_RDONLY, 0777);
 
+				fd = sceIoOpen("ms0:/seplugins/pops.txt", PSP_O_RDONLY, 0777);
 				if (fd >= 0)
 				{
 					for (i = 0; i < 5; i++)
@@ -567,9 +597,9 @@ static int recovery_thread(SceSize args, void *argp) {
 							{
 								strcpy(plugins[i+nvsh+ngame+1], p+1);
 							}
-						
+
 							strcat(plugins[i+nvsh+ngame+1], " [POPS]");
-							npops++;	
+							npops++;
 						}
 						else
 						{
@@ -586,7 +616,7 @@ static int recovery_thread(SceSize args, void *argp) {
 				{
 					if (i != 0)
 						strcat(plugins[i], (plugcon[i-1]) ? " (Enabled) " : " (Disabled)");
-				
+
 					plugins_p[i] = plugins[i];
 				}
 
@@ -599,7 +629,7 @@ static int recovery_thread(SceSize args, void *argp) {
 
 					strcpy(str, plugins_p[result]);
 					str[strlen(str)-11] = 0;
-					
+
 					plugcon[result-1] = !plugcon[result-1];
 
 					if (plugcon[result-1])
@@ -616,8 +646,9 @@ static int recovery_thread(SceSize args, void *argp) {
 				}
 
 				scePowerTick(0);
-
 			}
+#endif
+			not_implemented();
 		}
 
 		else if (result == 6)
