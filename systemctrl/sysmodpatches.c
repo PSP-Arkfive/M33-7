@@ -215,16 +215,7 @@ int LoadRebootex(u8 *dest, u32 destSize, const u8 *src, void *unk, void *unk2)
 	reboot_config->ram2 = ram2;
 	reboot_config->ram9 = ram8;
 
-	u8 *rebootex;
-	switch(sceKernelGetModel())
-	{
-		case 0: rebootex = g_rebootex; break;
-		case 1: rebootex = g_rebootex; break;
-		case 2: rebootex = g_rebootex; break;
-		case 3: rebootex = g_rebootex; break;
-		case 4: rebootex = g_rebootex; break;
-		default: rebootex = g_rebootex; break;
-	}
+	u8 *rebootex = g_rebootex;
 
 	sceKernelGzipDecompress((void *)0x88fc0000, REBOOTEX_MAX_SIZE, rebootex_override ? rebootex_override : rebootex, 0);
 	return reboot_decompress(dest, destSize, src, unk, unk2);
