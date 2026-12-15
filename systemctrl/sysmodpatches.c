@@ -80,9 +80,29 @@ int ApplyMemory()
 {
 	if (ram2 != 0 && (ram2+ram8) <= 52)
 	{
+#if _PSP_FW_VERSION == 401
+		SceModule *sysmem = sceKernelFindModuleByName("sceSystemMemoryManager");
+		if (!sysmem || !sysmem->text_addr || sysmem->text_size < 0x3634 ||
+		    _lw(sysmem->text_addr + 0x3620) != 0x27BDFFE0 ||
+		    _lw(sysmem->text_addr + 0x3624) != 0x2C85000C ||
+		    _lw(sysmem->text_addr + 0x3628) != 0xAFBF0014 ||
+		    _lw(sysmem->text_addr + 0x362C) != 0x10A00030 ||
+		    _lw(sysmem->text_addr + 0x3630) != 0xAFB00010)
+			return SCE_KERNEL_ERROR_ERROR;
+
+		SysMemPartition *(* GetPartition)(int partition) = (void *)(sysmem->text_addr + 0x3620);
+#else
 		SysMemPartition *(* GetPartition)(int partition) = (void *) 0x88003660;
+#endif
 		SysMemPartition *partition;
 		u32 user_size;
+
+#if _PSP_FW_VERSION == 401
+		SysMemPartition *user_partition = GetPartition(PSP_MEMORY_PARTITION_USER);
+		SysMemPartition *partition8 = GetPartition(8);
+		if (!user_partition || !partition8 || !user_partition->data || !partition8->data)
+			return SCE_KERNEL_ERROR_ERROR;
+#endif
 
 #if _PSP_FW_VERSION == 570
 		if (sceKernelGetModel() == 4)
@@ -107,11 +127,19 @@ int ApplyMemory()
 		}
 #endif
 		user_size = (ram2*1024*1024);
+#if _PSP_FW_VERSION == 401
+		partition = user_partition;
+#else
 		partition = GetPartition(PSP_MEMORY_PARTITION_USER);
+#endif
 		partition->size = user_size;
 		partition->data->size = (((user_size >> 8) << 9) | 0xFC);
 
+#if _PSP_FW_VERSION == 401
+		partition = partition8;
+#else
 		partition = GetPartition(8);
+#endif
 		partition->size = (ram8*1024*1024);
 		partition->address = 0x88800000 + user_size;
 		partition->data->size = (((partition->size >> 8) << 9) | 0xFC);
@@ -134,8 +162,8 @@ void PatchUmdCache(u32 text_addr)
 		if (sceKernelBootFrom() == PSP_BOOT_MS)
 		{
 			// Make umdcache exit inmediately so it doesn't alloc memory
-			_sw(0x03E00008, text_addr + FWOFS(0xB94, FWOFS555(0xD00, 0xDC0), 0xDC0));
-			_sw(0x24020001, text_addr + FWOFS(0xB98, FWOFS555(0xD04, 0xDC4), 0xDC4));
+			_sw(0x03E00008, text_addr + FWOFS401(0xAC0, FWOFS(0xB94, FWOFS555(0xD00, 0xDC0), 0xDC0)));
+			_sw(0x24020001, text_addr + FWOFS401(0xAC4, FWOFS(0xB98, FWOFS555(0xD04, 0xDC4), 0xDC4)));
 
 			ClearCaches();
 
@@ -224,6 +252,16 @@ int LoadRebootex(u8 *dest, u32 destSize, const u8 *src, void *unk, void *unk2)
 
 void PatchLoadExec(u32 text_addr)
 {
+#if _PSP_FW_VERSION == 401
+	MAKE_CALL(text_addr + 0x279C, LoadRebootex);
+	_sw(0x3C0188FC, text_addr + 0x27E0);
+
+	// Allow LoadExecVSH and ExitVSHVSH in whatever user level
+	_sw(0x1000000B, text_addr + 0x1E6C);
+	_sw(0, text_addr + 0x1EAC);
+	_sw(0x10000008, text_addr + 0x1460);
+	_sw(0, text_addr + 0x1494);
+#else
 	MAKE_CALL(text_addr + FWOFS(0x27DC, FWOFS555(0x2898, 0x2900), LOADEXEC570(0x2BA8, 0x2DF4)), LoadRebootex);
 	_sw(0x3C0188fc, text_addr + FWOFS(0x2820, FWOFS555(0x28DC, 0x2944), LOADEXEC570(0x2BF4, 0x2E40)));
 
@@ -234,6 +272,7 @@ void PatchLoadExec(u32 text_addr)
 	// Allow ExitVSHVSH in whatever user level
 	_sw(0x10000008, text_addr + FWOFS(0x1494, FWOFS555(0x1550, 0x15B8), 0x1674));
 	_sw(0, text_addr + FWOFS(0x14C8, FWOFS555(0x1584, 0x15EC), 0x16A8));
+#endif
 
 	reboot_decompress = (void *)(text_addr);
 }
@@ -494,14 +533,14 @@ void PatchIsofsDriver(u32 text_addr)
 
 void PatchPower(u32 text_addr)
 {
-	_sw(0, text_addr + FWOFS(0xCA8, 0xCA8, 0xCE0));
+	_sw(0, text_addr + FWOFS401(0xC30, FWOFS(0xCA8, 0xCA8, 0xCE0)));
 
 	ClearCaches();
 }
 
 void PatchWlan(u32 text_addr)
 {
-	_sw(0, text_addr + FWOFS(0x25F4, 0x25F4, 0x2678));
+	_sw(0, text_addr + FWOFS401(0x25A8, FWOFS(0x25F4, 0x25F4, 0x2678)));
 	ClearCaches();
 }
 
@@ -665,8 +704,8 @@ void OnImposeLoad(u32 text_addr)
 			SceModule *mod = sceKernelFindModuleByName("sceUSB_Driver");
 			if (mod)
 			{
-				MAKE_DUMMY_FUNCTION0(mod->text_addr + FWOFS(0x8BA0, 0x8BA0, 0x9094));
-				MAKE_DUMMY_FUNCTION0(mod->text_addr + FWOFS(0x8B90, 0x8B90, 0x908C));
+				MAKE_DUMMY_FUNCTION0(mod->text_addr + FWOFS401(0x886C, FWOFS(0x8BA0, 0x8BA0, 0x9094)));
+				MAKE_DUMMY_FUNCTION0(mod->text_addr + FWOFS401(0x8874, FWOFS(0x8B90, 0x8B90, 0x908C)));
 				ClearCaches();
 			}
 		}

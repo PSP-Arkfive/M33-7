@@ -9,6 +9,7 @@ BUILDTOOLS = $(CFWSDK)/build-tools
 FLASH0 ?= ./build/flash0
 
 # Target firmware: make FW=500, FW=550, FW=570 (retail) or FW=502TT, FW=555TT (Testing Tool)
+# 4.01 requires ENABLE_M33_401=1 and is not ready for hardware.
 FW ?= 500
 # Boot configs, flash0 package list and package name suffix, Testing Tool firmwares are 01g only
 BOOTCNF = bootcnf
@@ -20,7 +21,18 @@ FW_NUM = $(patsubst %TT,%,$(FW))
 ifneq ($(FW),$(FW_NUM))
 export FW_TT = 1
 endif
-ifeq ($(FW),500)
+ifeq ($(FW),401)
+ifneq ($(ENABLE_M33_401),1)
+$(error 4.01 build requires ENABLE_M33_401=1; it is not ready for hardware)
+endif
+BTCNF_VER = 0x04000110
+NIDMAP_FW = 401
+BOOTCNF = bootcnf_401
+FLASH0_LIST = flash0_401.txt
+ifneq ($(strip $(USBDEVICE_PRX)),)
+FLASH0_LIST = dist/flash0_401_with_usb.txt
+endif
+else ifeq ($(FW),500)
 BTCNF_VER = 0x05000010
 NIDMAP_FW = 500
 else ifeq ($(FW),550)
@@ -44,11 +56,22 @@ BOOTCNF = bootcnf_tt
 FLASH0_LIST = flash0_tt.txt
 PKG_NAME = 555TT
 else
-$(error Unsupported FW=$(FW), use FW=500, 550, 570, 502TT or 555TT)
+$(error Unsupported FW=$(FW), use FW=401, 500, 550, 570, 502TT or 555TT)
 endif
 export FW FW_NUM NIDMAP_FW
 
 all: _prep _btcnf _galaxy _idcanager _march33 _popcorn _satelite _systemctrl _vshctrl _recovery _pkg
+
+ifeq ($(FW),401)
+ifneq ($(strip $(USBDEVICE_PRX)),)
+_pkg: _usbdevice_401
+_usbdevice_401: $(USBDEVICE_PRX)
+	mkdir -p dist/flash0/kd
+	cp "$<" dist/flash0/kd/usbdevice.prx
+	cp flash0_401.txt $(FLASH0_LIST)
+	printf '%s\n' '/kd/usbdevice.prx,dist/flash0/kd/usbdevice.prx' >> $(FLASH0_LIST)
+endif
+endif
 
 _pkg:
 	$(PY) $(BUILDTOOLS)/pack/pack.py -p dist/FLASH$(PKG_NAME).M33 $(FLASH0_LIST) -s
@@ -102,6 +125,7 @@ _recovery:
 clean:
 	rm -rf dist
 	rm -f bootcnf/*.bin
+	rm -f bootcnf_401/*.bin
 	rm -f systemctrl/rebootex.h
 	make -C psp-packer clean
 	make -C galaxy clean

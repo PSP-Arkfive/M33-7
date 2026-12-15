@@ -17,6 +17,9 @@
 #include <pspsyscon.h>
 #include <pspusbdevice.h>
 #include <psperror.h>
+#if _PSP_FW_VERSION == 401
+#include <pspkdebug.h>
+#endif
 
 #include <umd9660_driver.h>
 #include <isofs_driver.h>
@@ -305,18 +308,83 @@ int GetVersionHook(void *buffer, int bufferlen, int *len)
 	return ret;
 }
 
+#if _PSP_FW_VERSION == 401
+static void CleanupUsbDevice401(void)
+{
+	int cleanup = pspUsbDeviceFinishDevice();
+	if (cleanup >= 0)
+	{
+		cleanup = sceKernelStopModule(usbdev, 0, NULL, NULL, NULL);
+		if (cleanup >= 0)
+		{
+			cleanup = sceKernelUnloadModule(usbdev);
+			if (cleanup >= 0)
+				usbdev = -1;
+		}
+		if (return_iso)
+		{
+			sctrlSESetDiscOut(1);
+			int restore = sctrlSEMountUmdFromFile(sctrlSEGetUmdFile(), 0, 0);
+			if (restore < 0)
+				Kprintf("USB video ISO restore failed: 0x%08X\n", (unsigned int)restore);
+			else
+			{
+				videoiso_mounted = 1;
+				return_iso = 0;
+			}
+		}
+	}
+	if (cleanup < 0)
+		Kprintf("USB device cleanup failed: 0x%08X\n", (unsigned int)cleanup);
+}
+#endif
+
 int sceUsbStartPatched(const char* driverName, int size, void *args)
 {
 	int k1 = pspSdkSetK1(0);
+#if _PSP_FW_VERSION == 401
+	int device_set = 0;
+#endif
 
 	if (!strcmp(driverName, PSP_USBSTOR_DRIVERNAME) && config.usbdevice >= 1 && config.usbdevice <= 5)
 	{
+#if _PSP_FW_VERSION == 401
+		int status = 0;
+		usbdev = sceKernelLoadModule("flash0:/kd/usbdevice.prx", 0, NULL);
+		if (usbdev < 0)
+		{
+			pspSdkSetK1(k1);
+			return usbdev;
+		}
+
+		int result = sceKernelStartModule(usbdev, 0, NULL, &status, NULL);
+		if (result < 0 || status < 0)
+		{
+			int cleanup = sceKernelUnloadModule(usbdev);
+			if (cleanup < 0)
+				Kprintf("USB device module unload failed: 0x%08X\n", (unsigned int)cleanup);
+			else
+				usbdev = -1;
+			pspSdkSetK1(k1);
+			return result < 0 ? result : status;
+		}
+#endif
 		if (videoiso_mounted && config.usbdevice == 5)
 		{
 			return_iso = 1;
 			ReturnToDisc();
 		}
 
+#if _PSP_FW_VERSION == 401
+		int res = pspUsbDeviceSetDevice(config.usbdevice-1, 0, 0);
+		if (res < 0)
+		{
+			CleanupUsbDevice401();
+			pspSdkSetK1(k1);
+			return res;
+		}
+		device_set = 1;
+#else
 		usbdev = sceKernelLoadModule("flash0:/kd/usbdevice.prx", 0, NULL);
 		if (usbdev >= 0)
 		{
@@ -329,10 +397,22 @@ int sceUsbStartPatched(const char* driverName, int size, void *args)
 				}
 			}
 		}
+#endif
 	}
 
 	pspSdkSetK1(k1);
+#if _PSP_FW_VERSION == 401
+	int res = sceUsbStart(driverName, size, args);
+	if (res < 0 && device_set)
+	{
+		k1 = pspSdkSetK1(0);
+		CleanupUsbDevice401();
+		pspSdkSetK1(k1);
+	}
+	return res;
+#else
 	return sceUsbStart(driverName, size, args);
+#endif
 }
 
 int sceUsbStopPatched(const char* driverName, int size, void *args)
@@ -366,6 +446,11 @@ int sceUsbStopPatched(const char* driverName, int size, void *args)
 void PatchVshMain(u32 text_addr)
 {
 	// Allow old sfo's.
+#if _PSP_FW_VERSION == 401
+	_sw(NOP, text_addr + 0xE518);
+	_sw(NOP, text_addr + 0xE520);
+	// The later firmware's additional 512-byte read check is absent here.
+#else
 	if (sctrlHENIsTestingTool())
 	{
 		_sw(NOP, text_addr + FWOFS(0xF1EC, FWOFS555(0xFA4C, 0xF9FC), 0x10928));
@@ -378,6 +463,7 @@ void PatchVshMain(u32 text_addr)
 		_sw(NOP, text_addr + FWOFS(0xEE38, 0xF698, 0x1046C));
 		_sw(FWOFS(0x10000023, 0x10000023, 0x10000001), text_addr + FWOFS(0xF0D8, 0xF938, 0x10728));
 	}
+#endif
 
 	IoPatches();
 
@@ -385,11 +471,14 @@ void PatchVshMain(u32 text_addr)
 
 	if (!config.novshmenu)
 	{
-		MAKE_CALL(mod->text_addr + FWOFS(0x264, 0x264, 0x25C), sceCtrlReadBufferPositivePatched);
+		MAKE_CALL(mod->text_addr + FWOFS401(0x1D0, FWOFS(0x264, 0x264, 0x25C)), sceCtrlReadBufferPositivePatched);
 		PatchSyscall(FindProc("sceController_Service", "sceCtrl", 0x1F803938), sceCtrlReadBufferPositivePatched);
 	}
 
 	// For umd video iso
+#if _PSP_FW_VERSION == 401
+	MAKE_CALL(mod->text_addr + 0x690, sceIoDevctlPatched);
+#else
 	if (sctrlHENIsTestingTool())
 	{
 		MAKE_CALL(mod->text_addr + FWOFS(0x854, 0x854, 0x7F8), sceIoDevctlPatched);
@@ -398,6 +487,7 @@ void PatchVshMain(u32 text_addr)
 	{
 		MAKE_CALL(mod->text_addr + FWOFS(0x724, 0x724, 0x7F8), sceIoDevctlPatched);
 	}
+#endif
 
 	if (config.versiontxt)
 	{
@@ -438,7 +528,7 @@ wchar_t verinfo_tt[] = L"" FW_VERSION_STR " TestingTool M33  ";
 void PatchSysconfPlugin(u32 text_addr)
 {
 	int version = sctrlSEGetVersion() & 0xF;
-	int tt = sctrlHENIsTestingTool();
+	int tt = FWOFS401(0, sctrlHENIsTestingTool());
 	wchar_t *info = tt ? verinfo_tt : verinfo;
 
 	if (version)
@@ -448,9 +538,9 @@ void PatchSysconfPlugin(u32 text_addr)
 	}
 
 	// Testing Tool sysconf has the version string and its reference at different offsets (5.02 TT)
-	u32 version_text = text_addr + (tt ? FWOFS555(0x24D0C, 0x24660) : FWOFS(0x23DE0, 0x235D4, 0x29458));
-	u32 lui_ofs = tt ? FWOFS555(0x16EB4, 0x16E9C) : FWOFS(0x15EE0, 0x15D74, 0x18508);
-	u32 ori_ofs = tt ? FWOFS555(0x16EB8, 0x16EA0) : FWOFS(0x15EE4, 0x15D78, 0x1850C);
+	u32 version_text = text_addr + FWOFS401(0x20F18, (tt ? FWOFS555(0x24D0C, 0x24660) : FWOFS(0x23DE0, 0x235D4, 0x29458)));
+	u32 lui_ofs = FWOFS401(0x141F0, (tt ? FWOFS555(0x16EB4, 0x16E9C) : FWOFS(0x15EE0, 0x15D74, 0x18508)));
+	u32 ori_ofs = FWOFS401(0x141F4, (tt ? FWOFS555(0x16EB8, 0x16EA0) : FWOFS(0x15EE4, 0x15D78, 0x1850C)));
 
 	// lui v0, addrhigh
 	_sw(0x3c020000 | (version_text >> 16), text_addr + lui_ofs);
@@ -464,6 +554,20 @@ void PatchSysconfPlugin(u32 text_addr)
 
 void PatchMsVideoMainPlugin(u32 text_addr)
 {
+#if _PSP_FW_VERSION == 401
+	_sh(0xfe00, text_addr + 0x2F90C);
+	_sh(0xfe00, text_addr + 0x31FF0);
+	_sh(0xfe00, text_addr + 0x32064);
+	_sh(0xfe00, text_addr + 0x37C6C);
+	_sh(0xfe00, text_addr + 0x59B5C);
+
+	_sh(0x4003, text_addr + 0x31F8C);
+	_sh(0x4003, text_addr + 0x32018);
+	_sh(0x4003, text_addr + 0x378BC);
+	// These paths have the 10000 bitrate limit on 5.00.
+	_sh(0x2711, text_addr + 0x3210C);
+	_sh(0x2711, text_addr + 0x3794C);
+#else
 	// Patch resolution limit to 130560 pixels (480x272)
 	_sh(0xfe00, text_addr+FWOFS(0x2F3E4, 0x2F77C, 0x353B8));
 	_sh(0xfe00, text_addr+FWOFS(0x2F46C, 0x2F804, 0x35440));
@@ -479,12 +583,23 @@ void PatchMsVideoMainPlugin(u32 text_addr)
 
 	// Patch bitrate limit 4000 (increase to 16384+2)
 	_sh(0x4003, text_addr+FWOFS(0x373BC, 0x37AC0, 0x3D810));
+#endif
 
 	ClearCaches();
 }
 
 void PatchGamePlugin(u32 text_addr)
 {
+#if _PSP_FW_VERSION == 401
+	_sw(0x03e00008, text_addr + 0x11588);
+	_sw(0x00001021, text_addr + 0x1158C);
+
+	if (config.hidepics)
+	{
+		_sw(0x00601021, text_addr + 0xF5F8);
+		_sw(0x00601021, text_addr + 0xF604);
+	}
+#else
 	if (sctrlHENIsTestingTool())
 	{
 		// New Patch (3.71+)
@@ -513,6 +628,7 @@ void PatchGamePlugin(u32 text_addr)
 			_sw(0x00601021, text_addr+FWOFS(0xF7B4, 0x10A20, 0x14898));
 		}
 	}
+#endif
 
 	ClearCaches();
 }
@@ -555,10 +671,10 @@ int module_start(SceSize args, void *argp)
 {
 	SceModule *mod = sceKernelFindModuleByName("sceLoadExec");
 
-	MAKE_CALL(mod->text_addr + FWOFS(0x17FC, FWOFS555(0x18B8, 0x1920), LOADEXEC570(0x1AD8, 0x1D0C)), LoadExecVSHCommonPatched);
-	MAKE_CALL(mod->text_addr + FWOFS(0x1824, FWOFS555(0x18E0, 0x1948), LOADEXEC570(0x1B00, 0x1D34)), LoadExecVSHCommonPatched);
-	MAKE_CALL(mod->text_addr + FWOFS(0x1974, FWOFS555(0x1A30, 0x1A98), LOADEXEC570(0x1C78, 0x1EAC)), LoadExecVSHCommonPatched);
-	MAKE_CALL(mod->text_addr + FWOFS(0x199C, FWOFS555(0x1A58, 0x1AC0), LOADEXEC570(0x1CA0, 0x1ED4)), LoadExecVSHCommonPatched);
+	MAKE_CALL(mod->text_addr + FWOFS401(0x17C8, FWOFS(0x17FC, FWOFS555(0x18B8, 0x1920), LOADEXEC570(0x1AD8, 0x1D0C))), LoadExecVSHCommonPatched);
+	MAKE_CALL(mod->text_addr + FWOFS401(0x17F0, FWOFS(0x1824, FWOFS555(0x18E0, 0x1948), LOADEXEC570(0x1B00, 0x1D34))), LoadExecVSHCommonPatched);
+	MAKE_CALL(mod->text_addr + FWOFS401(0x1940, FWOFS(0x1974, FWOFS555(0x1A30, 0x1A98), LOADEXEC570(0x1C78, 0x1EAC))), LoadExecVSHCommonPatched);
+	MAKE_CALL(mod->text_addr + FWOFS401(0x1968, FWOFS(0x199C, FWOFS555(0x1A58, 0x1AC0), LOADEXEC570(0x1CA0, 0x1ED4))), LoadExecVSHCommonPatched);
 
 #if _PSP_FW_VERSION == 570
 	if (sceKernelGetModel() == 4)

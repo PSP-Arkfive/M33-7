@@ -88,20 +88,21 @@ int OnModuleStart(SceModule *mod)
 	{
 		// New patch hash check (3.71+)
 		// Nullify comparison with 0 (0 = bad here)
-		_sw(0x5000FFE3, mod->text_addr + FWOFS(0xE9AC, 0xE8D4, POPS570(0xE9AC, 0xE9C8)));
+		_sw(FWOFS401(0, 0x5000FFE3), mod->text_addr + FWOFS401(0x11A28, FWOFS(0xE9AC, 0xE8D4, POPS570(0xE9AC, 0xE9C8))));
 
 		// Use our decompression function
-		u32 x = _lw(mod->text_addr + FWOFS(0x16A08, 0x16C28, POPS570(0x16E44, 0x16E38)));
-		_sw(x, mod->text_addr + FWOFS(0xE90C, 0xE834, POPS570(0xE90C, 0xE928)));
+		u32 x = _lw(mod->text_addr + FWOFS401(0x11DD8, FWOFS(0x16A08, 0x16C28, POPS570(0x16E44, 0x16E38))));
+		_sw(x, mod->text_addr + FWOFS401(0x119CC, FWOFS(0xE90C, 0xE834, POPS570(0xE90C, 0xE928))));
 
-		_sw(0, mod->text_addr + FWOFS(0x190A8, 0x1FB6C, POPS570(0x1D390, 0x1D3C8))); // load whatever document.dat
+		// 4.01 needs a never-taken branch-likely to annul the error-path delay slot.
+		_sw(FWOFS401(0x54000021, 0), mod->text_addr + FWOFS401(0x1C04C, FWOFS(0x190A8, 0x1FB6C, POPS570(0x1D390, 0x1D3C8)))); // load whatever document.dat
 
 		// New patch in 3.80+. Not 80x80 icons crashes pops
 		// li a1, sizeof(icon)
 		if (use_dracula)
 		{
-			_sw(0x24050000 | sizeof(icon), mod->text_addr + FWOFS(0x2734C, 0x30704, POPS570(0x2E1FC, 0x2EA70)));
-			_sw(x, mod->text_addr + FWOFS(0x27378, 0x30730, POPS570(0x2E228, 0x2EA9C)));
+			_sw(0x24050000 | sizeof(icon), mod->text_addr + FWOFS401(0x2CF88, FWOFS(0x2734C, 0x30704, POPS570(0x2E1FC, 0x2EA70))));
+			_sw(x, mod->text_addr + FWOFS401(0x2CFD0, FWOFS(0x27378, 0x30730, POPS570(0x2E228, 0x2EA9C))));
 		}
 
 		ClearCaches();
@@ -253,7 +254,7 @@ int module_start(SceSize args, void *argp)
 	SceModule *mod = sceKernelFindModuleByName("scePops_Manager");
 
 	// Bypass npdrm check
-	_sw(0, mod->text_addr + FWOFS(0x158, 0x158, 0x14C));
+	_sw(0, mod->text_addr + FWOFS401(0x14C, FWOFS(0x158, 0x158, 0x14C)));
 
 	if (original)
 	{
@@ -271,23 +272,23 @@ int module_start(SceSize args, void *argp)
 
 	SetCompiledSdkVersion(0x03090010);
 
-	_sw(0, mod->text_addr + FWOFS(0x158C, 0x158C, 0x18F8));
+	_sw(0, mod->text_addr + FWOFS401(0x15F0, FWOFS(0x158C, 0x158C, 0x18F8)));
 
-	REDIRECT_FUNCTION(mod->text_addr + FWOFS(0x162C, 0x1660, 0x1A2C), scePopsManExitVSHKernelPatched);
-	REDIRECT_FUNCTION(mod->text_addr + FWOFS(0x6A8, 0x6A8, 0x6FC), OpenEncryptedPatched);
-	REDIRECT_FUNCTION(mod->text_addr + FWOFS(0xCA0, 0xCA0, 0x1000), OpenEncryptedPatched);
+	REDIRECT_FUNCTION(mod->text_addr + FWOFS401(0x1724, FWOFS(0x162C, 0x1660, 0x1A2C)), scePopsManExitVSHKernelPatched);
+	REDIRECT_FUNCTION(mod->text_addr + FWOFS401(0x6AC, FWOFS(0x6A8, 0x6A8, 0x6FC)), OpenEncryptedPatched);
+	REDIRECT_FUNCTION(mod->text_addr + FWOFS401(0xBE4, FWOFS(0xCA0, 0xCA0, 0x1000)), OpenEncryptedPatched);
 
-	_sw(0, mod->text_addr + 0x378); // New patch beginning at 3.52 avoid amctrl calls
-	_sw(0, mod->text_addr + FWOFS(0xA80, 0xA80, 0xDB0)); // Patch pgd signature check
+	_sw(0, mod->text_addr + FWOFS401(0x388, 0x378)); // New patch beginning at 3.52 avoid amctrl calls
+	_sw(0, mod->text_addr + FWOFS401(0x11F8, FWOFS(0xA80, 0xA80, 0xDB0))); // Patch pgd signature check
 
 	// More amctrl shit
-	_sw(0, mod->text_addr + FWOFS(0xE2C, 0xE2C, 0x1488));
-	_sw(0, mod->text_addr + FWOFS(0xECC, 0xECC, 0x1528));
-	_sw(0, mod->text_addr + FWOFS(0x1100, 0x1100, 0x175C));
-	_sw(0, mod->text_addr + FWOFS(0x1354, 0x1354, 0x128C));
+	_sw(0, mod->text_addr + FWOFS401(0xD70, FWOFS(0xE2C, 0xE2C, 0x1488)));
+	_sw(0, mod->text_addr + FWOFS401(0xE34, FWOFS(0xECC, 0xECC, 0x1528)));
+	_sw(0, mod->text_addr + FWOFS401(0x10D8, FWOFS(0x1100, 0x1100, 0x175C)));
+	_sw(0, mod->text_addr + FWOFS401(0x1374, FWOFS(0x1354, 0x1354, 0x128C)));
 
 	// New patch since 3.90, to patch sound issue in Castlevania
-	REDIRECT_FUNCTION(mod->text_addr + FWOFS(0x2788, 0x2810, 0x2D28), sceIoReadPatched);
+	REDIRECT_FUNCTION(mod->text_addr + FWOFS401(0x27B4, FWOFS(0x2788, 0x2810, 0x2D28)), sceIoReadPatched);
 
 	ClearCaches();
 

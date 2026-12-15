@@ -52,6 +52,12 @@ int mounted = 0, cso = 0;
 char *umdfile;
 int discsize = 0x7FFFFFFF;
 u32 text_addr;
+#if _PSP_FW_VERSION == 401
+u32 data_addr;
+#define NP_DATA_ADDR(offset) (data_addr + (offset) - 0x5A60)
+#else
+#define NP_DATA_ADDR(offset) (text_addr + (offset))
+#endif
 int done;
 
 int (* WaitMemStick)(void);
@@ -92,10 +98,10 @@ int OpenIso()
 		umdfd = sceIoOpen(umdfile, PSP_O_RDONLY | 0x000f0000, 0);
 		if (umdfd > 0)
 		{
-			if (sctrlHENIsTestingTool())
-				_sw(umdfd, text_addr + FWOFS(0x5BC4, FWOFS555(0x6B48, 0x6B88), 0x8824));
+			if (FWOFS401(0, sctrlHENIsTestingTool()))
+				_sw(umdfd, NP_DATA_ADDR(FWOFS(0x5BC4, FWOFS555(0x6B48, 0x6B88), 0x8824)));
 			else
-				_sw(umdfd, text_addr + FWOFS(0x5BA4, 0x6B48, 0x8824));
+				_sw(umdfd, NP_DATA_ADDR(FWOFS(0x5BA4, 0x6B48, 0x8824)));
 
 			cso = 0;
 			if (CisoOpen(umdfd) >= 0)
@@ -126,21 +132,21 @@ int OpenUmdImage()
 
 	int intr = sceKernelCpuSuspendIntr();
 
-	if (sctrlHENIsTestingTool())
+	if (FWOFS401(0, sctrlHENIsTestingTool()))
 	{
-		_sw(0xE0000800, text_addr + FWOFS(0x5BD4, FWOFS555(0x6B58, 0x6B98), 0x8834));
-		_sw(9, text_addr + FWOFS(0x5BDC, FWOFS555(0x6B60, 0x6BA0), 0x883C));
-		_sw(discsize, text_addr + FWOFS(0x5BF0, FWOFS555(0x6B74, 0x6BB4), 0x8850));
-		_sw(discsize, text_addr  + FWOFS(0x5BF8, FWOFS555(0x6B7C, 0x6BBC), 0x8858));
-		_sw(0, text_addr + FWOFS(0x5B80, FWOFS555(0x6AFC, 0x6B3C), 0x87D4));
+		_sw(0xE0000800, NP_DATA_ADDR(FWOFS(0x5BD4, FWOFS555(0x6B58, 0x6B98), 0x8834)));
+		_sw(9, NP_DATA_ADDR(FWOFS(0x5BDC, FWOFS555(0x6B60, 0x6BA0), 0x883C)));
+		_sw(discsize, NP_DATA_ADDR(FWOFS(0x5BF0, FWOFS555(0x6B74, 0x6BB4), 0x8850)));
+		_sw(discsize, NP_DATA_ADDR(FWOFS(0x5BF8, FWOFS555(0x6B7C, 0x6BBC), 0x8858)));
+		_sw(0, NP_DATA_ADDR(FWOFS(0x5B80, FWOFS555(0x6AFC, 0x6B3C), 0x87D4)));
 	}
 	else
 	{
-		_sw(0xE0000800, text_addr + FWOFS(0x5BB4, 0x6B58, 0x8834));
-		_sw(9, text_addr + FWOFS(0x5BBC, 0x6B60, 0x883C));
-		_sw(discsize, text_addr + FWOFS(0x5BD0, 0x6B74, 0x8850));
-		_sw(discsize, text_addr + FWOFS(0x5BD8, 0x6B7C, 0x8858));
-		_sw(0, text_addr + FWOFS(0x5B60, 0x6AFC, 0x87D4));
+		_sw(0xE0000800, NP_DATA_ADDR(FWOFS(0x5BB4, 0x6B58, 0x8834)));
+		_sw(9, NP_DATA_ADDR(FWOFS(0x5BBC, 0x6B60, 0x883C)));
+		_sw(discsize, NP_DATA_ADDR(FWOFS(0x5BD0, 0x6B74, 0x8850)));
+		_sw(discsize, NP_DATA_ADDR(FWOFS(0x5BD8, 0x6B7C, 0x8858)));
+		_sw(0, NP_DATA_ADDR(FWOFS(0x5B60, 0x6AFC, 0x87D4)));
 	}
 
 	sceKernelCpuResumeIntr(intr);
@@ -231,10 +237,10 @@ int sceIoClosePatched(SceUID fd)
 	if (fd == umdfd)
 	{
 		umdfd = -1;
-		if (sctrlHENIsTestingTool())
-			_sw(umdfd, text_addr + FWOFS(0x5BC4, FWOFS555(0x6B48, 0x6B88), 0x8824));
+		if (FWOFS401(0, sctrlHENIsTestingTool()))
+			_sw(umdfd, NP_DATA_ADDR(FWOFS(0x5BC4, FWOFS555(0x6B48, 0x6B88), 0x8824)));
 		else
-			_sw(umdfd, text_addr + FWOFS(0x5BA4, 0x6B48, 0x8824));
+			_sw(umdfd, NP_DATA_ADDR(FWOFS(0x5BA4, 0x6B48, 0x8824)));
 
 		ClearCaches();
 	}
@@ -259,9 +265,15 @@ int sceKernelStartThreadPatched(SceUID thid, SceSize arglen, void *argp)
 {
 	if (thid == mount_thread)
 	{
-		text_addr = sceKernelFindModuleByName("sceNp9660_driver")->text_addr;
+		SceModule *mod = sceKernelFindModuleByName("sceNp9660_driver");
+#if _PSP_FW_VERSION == 401
+		if (!mod || mod->nsegment < 2 || !mod->segmentaddr[1] || mod->segmentsize[1] < 0x17C)
+			return SCE_KERNEL_ERROR_ERROR;
+		data_addr = mod->segmentaddr[1];
+#endif
+		text_addr = mod->text_addr;
 
-		if (sctrlHENIsTestingTool())
+		if (FWOFS401(0, sctrlHENIsTestingTool()))
 		{
 			_sw(0x3c028000, text_addr + FWOFS(0x3308, FWOFS555(0x3350, 0x3370), 0x38C8));
 			MAKE_CALL(text_addr + FWOFS(0x331C, FWOFS555(0x3364, 0x3384), 0x38DC), OpenUmdImage);
@@ -295,8 +307,8 @@ int module_start(SceSize args, void *argp)
 	SceModule *mod;
 
 	mod = sceKernelFindModuleByName("sceThreadManager");
-	_sw((u32)sceKernelCreateThreadPatched, mod->text_addr + FWOFS(0x17DEC, 0x17DEC, 0x19198));
-	_sw((u32)sceKernelStartThreadPatched, mod->text_addr + FWOFS(0x17F88, 0x17F88, 0x19338));
+	_sw((u32)sceKernelCreateThreadPatched, mod->text_addr + FWOFS401(0x17D8C, FWOFS(0x17DEC, 0x17DEC, 0x19198)));
+	_sw((u32)sceKernelStartThreadPatched, mod->text_addr + FWOFS401(0x17F24, FWOFS(0x17F88, 0x17F88, 0x19338)));
 
 	ClearCaches();
 

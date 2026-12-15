@@ -16,9 +16,13 @@ OBJCOPY = psp-objcopy
 LINKFILE = $(CFWSDK)/build-tools/bootloadex.l
 INCDIR = $(PSPSDK)/include
 CFLAGS = -std=c99 -Wall -Os -G0 -fno-pic $(addprefix -I, $(INCDIR))
+ifdef BOOTLOADEX_LIB
+LIBS = -L $(PSPSDK)/lib -lansic
+main.elf: $(C_OBJS) $(BOOTLOADEX_LIB)
+else
 LIBS = -L $(PSPSDK)/lib -lbootloadex -lansic
-
 main.elf: $(C_OBJS)
+endif
 
 $(TARGET): main.elf
 	$(STRIP) -s $<
