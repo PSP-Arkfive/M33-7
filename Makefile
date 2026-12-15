@@ -9,7 +9,6 @@ BUILDTOOLS = $(CFWSDK)/build-tools
 FLASH0 ?= ./build/flash0
 
 # Target firmware: make FW=500, FW=550, FW=570 (retail) or FW=502TT, FW=555TT (Testing Tool)
-# 4.01 requires ENABLE_M33_401=1 and is not ready for hardware.
 FW ?= 500
 # Boot configs, flash0 package list and package name suffix, Testing Tool firmwares are 01g only
 BOOTCNF = bootcnf
@@ -22,9 +21,6 @@ ifneq ($(FW),$(FW_NUM))
 export FW_TT = 1
 endif
 ifeq ($(FW),401)
-ifneq ($(ENABLE_M33_401),1)
-$(error 4.01 build requires ENABLE_M33_401=1; it is not ready for hardware)
-endif
 BTCNF_VER = 0x04000110
 NIDMAP_FW = 401
 BOOTCNF = bootcnf_401
