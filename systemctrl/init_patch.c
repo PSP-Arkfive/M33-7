@@ -120,8 +120,6 @@ int sceKernelStartModulePatched(SceUID modid, SceSize argsize, void *argp, int *
 		{
 			if (sceKernelInitKeyConfig() == PSP_INIT_KEYCONFIG_VSH)
 			{
-				if (argsize == 0)
-				{
 					if (config.skiplogo)
 					{
 						vshmain_args = (u32 *)oe_malloc(0x0400);
@@ -136,7 +134,6 @@ int sceKernelStartModulePatched(SceUID modid, SceSize argsize, void *argp, int *
 						argsize = 0x0400;
 						argp = vshmain_args;
 					}
-				}
 			}
 		}
 
