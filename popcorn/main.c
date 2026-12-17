@@ -86,6 +86,21 @@ int OnModuleStart(SceModule *mod)
 {
 	if (strcmp(mod->modname, "pops") == 0)
 	{
+#if _PSP_FW_VERSION == 420
+		_sw(0x5000FFE3, mod->text_addr + 0xED9C);
+
+		u32 x = _lw(mod->text_addr + 0x16D30);
+		_sw(x, mod->text_addr + 0xECFC);
+		_sw(0, mod->text_addr + 0x193AC);
+
+		if (use_dracula)
+		{
+			_sw(0x24050000 | sizeof(icon), mod->text_addr + 0x2903C);
+			_sw(x, mod->text_addr + 0x29068);
+		}
+
+		ClearCaches();
+#else
 		// New patch hash check (3.71+)
 		// Nullify comparison with 0 (0 = bad here)
 		_sw(FWOFS401(0, 0x5000FFE3), mod->text_addr + FWOFS401(0x11A28, FWOFS(0xE9AC, 0xE8D4, POPS570(0xE9AC, 0xE9C8))));
@@ -106,6 +121,7 @@ int OnModuleStart(SceModule *mod)
 		}
 
 		ClearCaches();
+#endif
 	}
 
 	if (!previous)
@@ -254,7 +270,12 @@ int module_start(SceSize args, void *argp)
 	SceModule *mod = sceKernelFindModuleByName("scePops_Manager");
 
 	// Bypass npdrm check
+#if _PSP_FW_VERSION == 420
+	// 4.20 has an extra instruction before the error branch.
+	_sw(0, mod->text_addr + 0x158);
+#else
 	_sw(0, mod->text_addr + FWOFS401(0x14C, FWOFS(0x158, 0x158, 0x14C)));
+#endif
 
 	if (original)
 	{
@@ -272,6 +293,19 @@ int module_start(SceSize args, void *argp)
 
 	SetCompiledSdkVersion(0x03090010);
 
+#if _PSP_FW_VERSION == 420
+	_sw(0, mod->text_addr + 0x156C);
+	REDIRECT_FUNCTION(mod->text_addr + 0x1688, scePopsManExitVSHKernelPatched);
+	REDIRECT_FUNCTION(mod->text_addr + 0x6A8, OpenEncryptedPatched);
+	REDIRECT_FUNCTION(mod->text_addr + 0xC80, OpenEncryptedPatched);
+	_sw(0, mod->text_addr + 0x378);
+	_sw(0, mod->text_addr + 0xA80);
+	_sw(0, mod->text_addr + 0xE0C);
+	_sw(0, mod->text_addr + 0xEAC);
+	_sw(0, mod->text_addr + 0x10E0);
+	_sw(0, mod->text_addr + 0x1334);
+	REDIRECT_FUNCTION(mod->text_addr + 0x278C, sceIoReadPatched);
+#else
 	_sw(0, mod->text_addr + FWOFS401(0x15F0, FWOFS(0x158C, 0x158C, 0x18F8)));
 
 	REDIRECT_FUNCTION(mod->text_addr + FWOFS401(0x1724, FWOFS(0x162C, 0x1660, 0x1A2C)), scePopsManExitVSHKernelPatched);
@@ -289,6 +323,7 @@ int module_start(SceSize args, void *argp)
 
 	// New patch since 3.90, to patch sound issue in Castlevania
 	REDIRECT_FUNCTION(mod->text_addr + FWOFS401(0x27B4, FWOFS(0x2788, 0x2810, 0x2D28)), sceIoReadPatched);
+#endif
 
 	ClearCaches();
 
