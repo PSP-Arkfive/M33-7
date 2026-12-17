@@ -647,7 +647,12 @@ void DoAnyUmd()
 	restore[0] = _lw(text_addr + FWOFS(0x1F58, FWOFS555(0x1F58, 0x2534), 0x2534));
 	MAKE_CALL(text_addr + FWOFS(0x1F58, FWOFS555(0x1F58, 0x2534), 0x2534), UmdReadPatched);
 
-	address[1] = text_addr + FWOFS401(0x6198, FWOFS(0x6A5C, FWOFS555(0x6A5C, 0x79EC), 0x7B80));
+	u32 info_offset = FWOFS401(0x6198, FWOFS(0x6A5C, FWOFS555(0x6A5C, 0x79EC), 0x7B80));
+#if _PSP_FW_VERSION == 420
+	if (sceKernelGetModel() == 2)
+		info_offset = 0x6A90;
+#endif
+	address[1] = text_addr + info_offset;
 	restore[1] = _lw(address[1]);
 	MAKE_JUMP(address[1], sceUmdManGetUmdDiscInfoPatched);
 

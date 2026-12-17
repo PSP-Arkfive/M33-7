@@ -17,7 +17,7 @@
 #include <pspsyscon.h>
 #include <pspusbdevice.h>
 #include <psperror.h>
-#if _PSP_FW_VERSION == 401
+#if _PSP_FW_VERSION == 401 || _PSP_FW_VERSION == 420
 #include <pspkdebug.h>
 #endif
 
@@ -292,14 +292,35 @@ int GetVersionHook(void *buffer, int bufferlen, int *len)
 
 	int k1 = pspSdkSetK1(0);
 
+#if _PSP_FW_VERSION == 420
+	if (ret >= 0 && buffer && len && *len >= (int)(sizeof("release:4.20") - 1) &&
+	    *len <= bufferlen && memcmp(buffer, "release:4.20", sizeof("release:4.20") - 1) == 0)
+#else
 	if (strstr(buffer, "release:5.02"))
+#endif
 	{
 		int fd = sceIoOpen("flash0:/vsh/etc/version.txt", 1, 0);
 		if (fd < 0)
+		{
+#if _PSP_FW_VERSION == 420
+			pspSdkSetK1(k1);
+#endif
 			return fd;
+		}
 
+#if _PSP_FW_VERSION == 420
+		int size = sceIoRead(fd, buffer, bufferlen);
+		sceIoClose(fd);
+		if (size < 0)
+		{
+			pspSdkSetK1(k1);
+			return size;
+		}
+		*len = size;
+#else
 		*len = sceIoRead(fd, buffer, bufferlen);
 		sceIoClose(fd);
+#endif
 
 		ret = 0;
 	}
@@ -308,7 +329,7 @@ int GetVersionHook(void *buffer, int bufferlen, int *len)
 	return ret;
 }
 
-#if _PSP_FW_VERSION == 401
+#if _PSP_FW_VERSION == 401 || _PSP_FW_VERSION == 420
 static void CleanupUsbDevice401(void)
 {
 	int cleanup = pspUsbDeviceFinishDevice();
@@ -342,13 +363,13 @@ static void CleanupUsbDevice401(void)
 int sceUsbStartPatched(const char* driverName, int size, void *args)
 {
 	int k1 = pspSdkSetK1(0);
-#if _PSP_FW_VERSION == 401
+#if _PSP_FW_VERSION == 401 || _PSP_FW_VERSION == 420
 	int device_set = 0;
 #endif
 
 	if (!strcmp(driverName, PSP_USBSTOR_DRIVERNAME) && config.usbdevice >= 1 && config.usbdevice <= 5)
 	{
-#if _PSP_FW_VERSION == 401
+#if _PSP_FW_VERSION == 401 || _PSP_FW_VERSION == 420
 		int status = 0;
 		usbdev = sceKernelLoadModule("flash0:/kd/usbdevice.prx", 0, NULL);
 		if (usbdev < 0)
@@ -375,7 +396,7 @@ int sceUsbStartPatched(const char* driverName, int size, void *args)
 			ReturnToDisc();
 		}
 
-#if _PSP_FW_VERSION == 401
+#if _PSP_FW_VERSION == 401 || _PSP_FW_VERSION == 420
 		int res = pspUsbDeviceSetDevice(config.usbdevice-1, 0, 0);
 		if (res < 0)
 		{
@@ -401,7 +422,7 @@ int sceUsbStartPatched(const char* driverName, int size, void *args)
 	}
 
 	pspSdkSetK1(k1);
-#if _PSP_FW_VERSION == 401
+#if _PSP_FW_VERSION == 401 || _PSP_FW_VERSION == 420
 	int res = sceUsbStart(driverName, size, args);
 	if (res < 0 && device_set)
 	{
@@ -443,12 +464,18 @@ int sceUsbStopPatched(const char* driverName, int size, void *args)
 	return res;
 }
 
+#if _PSP_FW_VERSION == 420
+#define VSH_420(v420, other) (sceKernelGetModel() == 2 ? (v420) : (other))
+#else
+#define VSH_420(v420, other) (other)
+#endif
+
 void PatchVshMain(u32 text_addr)
 {
 	// Allow old sfo's.
-#if _PSP_FW_VERSION == 401
-	_sw(NOP, text_addr + 0xE518);
-	_sw(NOP, text_addr + 0xE520);
+#if _PSP_FW_VERSION == 401 || _PSP_FW_VERSION == 420
+	_sw(NOP, text_addr + VSH_420(0xEAC0, 0xE518));
+	_sw(NOP, text_addr + VSH_420(0xEAC8, 0xE520));
 	// The later firmware's additional 512-byte read check is absent here.
 #else
 	if (sctrlHENIsTestingTool())
@@ -476,7 +503,7 @@ void PatchVshMain(u32 text_addr)
 	}
 
 	// For umd video iso
-#if _PSP_FW_VERSION == 401
+#if _PSP_FW_VERSION == 401 || _PSP_FW_VERSION == 420
 	MAKE_CALL(mod->text_addr + 0x690, sceIoDevctlPatched);
 #else
 	if (sctrlHENIsTestingTool())
@@ -538,9 +565,9 @@ void PatchSysconfPlugin(u32 text_addr)
 	}
 
 	// Testing Tool sysconf has the version string and its reference at different offsets (5.02 TT)
-	u32 version_text = text_addr + FWOFS401(0x20F18, (tt ? FWOFS555(0x24D0C, 0x24660) : FWOFS(0x23DE0, 0x235D4, 0x29458)));
-	u32 lui_ofs = FWOFS401(0x141F0, (tt ? FWOFS555(0x16EB4, 0x16E9C) : FWOFS(0x15EE0, 0x15D74, 0x18508)));
-	u32 ori_ofs = FWOFS401(0x141F4, (tt ? FWOFS555(0x16EB8, 0x16EA0) : FWOFS(0x15EE4, 0x15D78, 0x1850C)));
+	u32 version_text = text_addr + VSH_420(0x20E94, FWOFS401(0x20F18, (tt ? FWOFS555(0x24D0C, 0x24660) : FWOFS(0x23DE0, 0x235D4, 0x29458))));
+	u32 lui_ofs = VSH_420(0x13DE4, FWOFS401(0x141F0, (tt ? FWOFS555(0x16EB4, 0x16E9C) : FWOFS(0x15EE0, 0x15D74, 0x18508))));
+	u32 ori_ofs = VSH_420(0x13DE8, FWOFS401(0x141F4, (tt ? FWOFS555(0x16EB8, 0x16EA0) : FWOFS(0x15EE4, 0x15D78, 0x1850C))));
 
 	// lui v0, addrhigh
 	_sw(0x3c020000 | (version_text >> 16), text_addr + lui_ofs);
@@ -554,19 +581,19 @@ void PatchSysconfPlugin(u32 text_addr)
 
 void PatchMsVideoMainPlugin(u32 text_addr)
 {
-#if _PSP_FW_VERSION == 401
-	_sh(0xfe00, text_addr + 0x2F90C);
-	_sh(0xfe00, text_addr + 0x31FF0);
-	_sh(0xfe00, text_addr + 0x32064);
-	_sh(0xfe00, text_addr + 0x37C6C);
-	_sh(0xfe00, text_addr + 0x59B5C);
+#if _PSP_FW_VERSION == 401 || _PSP_FW_VERSION == 420
+	_sh(0xfe00, text_addr + VSH_420(0x30374, 0x2F90C));
+	_sh(0xfe00, text_addr + VSH_420(0x32A3C, 0x31FF0));
+	_sh(0xfe00, text_addr + VSH_420(0x32AB0, 0x32064));
+	_sh(0xfe00, text_addr + VSH_420(0x38598, 0x37C6C));
+	_sh(0xfe00, text_addr + VSH_420(0x5FD74, 0x59B5C));
 
-	_sh(0x4003, text_addr + 0x31F8C);
-	_sh(0x4003, text_addr + 0x32018);
-	_sh(0x4003, text_addr + 0x378BC);
+	_sh(0x4003, text_addr + VSH_420(0x329D8, 0x31F8C));
+	_sh(0x4003, text_addr + VSH_420(0x32A64, 0x32018));
+	_sh(0x4003, text_addr + VSH_420(0x381E8, 0x378BC));
 	// These paths have the 10000 bitrate limit on 5.00.
-	_sh(0x2711, text_addr + 0x3210C);
-	_sh(0x2711, text_addr + 0x3794C);
+	_sh(0x2711, text_addr + VSH_420(0x32B58, 0x3210C));
+	_sh(0x2711, text_addr + VSH_420(0x38278, 0x3794C));
 #else
 	// Patch resolution limit to 130560 pixels (480x272)
 	_sh(0xfe00, text_addr+FWOFS(0x2F3E4, 0x2F77C, 0x353B8));
@@ -590,14 +617,14 @@ void PatchMsVideoMainPlugin(u32 text_addr)
 
 void PatchGamePlugin(u32 text_addr)
 {
-#if _PSP_FW_VERSION == 401
-	_sw(0x03e00008, text_addr + 0x11588);
-	_sw(0x00001021, text_addr + 0x1158C);
+#if _PSP_FW_VERSION == 401 || _PSP_FW_VERSION == 420
+	_sw(0x03e00008, text_addr + VSH_420(0x11524, 0x11588));
+	_sw(0x00001021, text_addr + VSH_420(0x11528, 0x1158C));
 
 	if (config.hidepics)
 	{
-		_sw(0x00601021, text_addr + 0xF5F8);
-		_sw(0x00601021, text_addr + 0xF604);
+		_sw(0x00601021, text_addr + VSH_420(0xF594, 0xF5F8));
+		_sw(0x00601021, text_addr + VSH_420(0xF5A0, 0xF604));
 	}
 #else
 	if (sctrlHENIsTestingTool())
@@ -632,6 +659,8 @@ void PatchGamePlugin(u32 text_addr)
 
 	ClearCaches();
 }
+
+#undef VSH_420
 
 STMOD_HANDLER previous;
 int OnModuleStart(SceModule *mod)

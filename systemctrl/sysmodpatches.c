@@ -80,24 +80,29 @@ int ApplyMemory()
 {
 	if (ram2 != 0 && (ram2+ram8) <= 52)
 	{
-#if _PSP_FW_VERSION == 401
+#if _PSP_FW_VERSION == 401 || _PSP_FW_VERSION == 420
 		SceModule *sysmem = sceKernelFindModuleByName("sceSystemMemoryManager");
-		if (!sysmem || !sysmem->text_addr || sysmem->text_size < 0x3634 ||
-		    _lw(sysmem->text_addr + 0x3620) != 0x27BDFFE0 ||
-		    _lw(sysmem->text_addr + 0x3624) != 0x2C85000C ||
-		    _lw(sysmem->text_addr + 0x3628) != 0xAFBF0014 ||
-		    _lw(sysmem->text_addr + 0x362C) != 0x10A00030 ||
-		    _lw(sysmem->text_addr + 0x3630) != 0xAFB00010)
+		u32 partition_offset = 0x3620;
+#if _PSP_FW_VERSION == 420
+		if (sceKernelGetModel() == 2)
+			partition_offset = 0x3660;
+#endif
+		if (!sysmem || !sysmem->text_addr || sysmem->text_size < partition_offset + 0x14 ||
+		    _lw(sysmem->text_addr + partition_offset) != 0x27BDFFE0 ||
+		    _lw(sysmem->text_addr + partition_offset + 4) != 0x2C85000C ||
+		    _lw(sysmem->text_addr + partition_offset + 8) != 0xAFBF0014 ||
+		    _lw(sysmem->text_addr + partition_offset + 12) != 0x10A00030 ||
+		    _lw(sysmem->text_addr + partition_offset + 16) != 0xAFB00010)
 			return SCE_KERNEL_ERROR_ERROR;
 
-		SysMemPartition *(* GetPartition)(int partition) = (void *)(sysmem->text_addr + 0x3620);
+		SysMemPartition *(* GetPartition)(int partition) = (void *)(sysmem->text_addr + partition_offset);
 #else
 		SysMemPartition *(* GetPartition)(int partition) = (void *) 0x88003660;
 #endif
 		SysMemPartition *partition;
 		u32 user_size;
 
-#if _PSP_FW_VERSION == 401
+#if _PSP_FW_VERSION == 401 || _PSP_FW_VERSION == 420
 		SysMemPartition *user_partition = GetPartition(PSP_MEMORY_PARTITION_USER);
 		SysMemPartition *partition8 = GetPartition(8);
 		if (!user_partition || !partition8 || !user_partition->data || !partition8->data)
@@ -127,7 +132,7 @@ int ApplyMemory()
 		}
 #endif
 		user_size = (ram2*1024*1024);
-#if _PSP_FW_VERSION == 401
+#if _PSP_FW_VERSION == 401 || _PSP_FW_VERSION == 420
 		partition = user_partition;
 #else
 		partition = GetPartition(PSP_MEMORY_PARTITION_USER);
@@ -135,7 +140,7 @@ int ApplyMemory()
 		partition->size = user_size;
 		partition->data->size = (((user_size >> 8) << 9) | 0xFC);
 
-#if _PSP_FW_VERSION == 401
+#if _PSP_FW_VERSION == 401 || _PSP_FW_VERSION == 420
 		partition = partition8;
 #else
 		partition = GetPartition(8);
@@ -161,9 +166,14 @@ void PatchUmdCache(u32 text_addr)
 	{
 		if (sceKernelBootFrom() == PSP_BOOT_MS)
 		{
+			u32 start_offset = FWOFS401(0xAC0, FWOFS(0xB94, FWOFS555(0xD00, 0xDC0), 0xDC0));
+#if _PSP_FW_VERSION == 420
+			if (sceKernelGetModel() == 2)
+				start_offset = 0xB58;
+#endif
 			// Make umdcache exit inmediately so it doesn't alloc memory
-			_sw(0x03E00008, text_addr + FWOFS401(0xAC0, FWOFS(0xB94, FWOFS555(0xD00, 0xDC0), 0xDC0)));
-			_sw(0x24020001, text_addr + FWOFS401(0xAC4, FWOFS(0xB98, FWOFS555(0xD04, 0xDC4), 0xDC4)));
+			_sw(0x03E00008, text_addr + start_offset);
+			_sw(0x24020001, text_addr + start_offset + 4);
 
 			ClearCaches();
 
@@ -252,15 +262,29 @@ int LoadRebootex(u8 *dest, u32 destSize, const u8 *src, void *unk, void *unk2)
 
 void PatchLoadExec(u32 text_addr)
 {
-#if _PSP_FW_VERSION == 401
-	MAKE_CALL(text_addr + 0x279C, LoadRebootex);
-	_sw(0x3C0188FC, text_addr + 0x27E0);
+#if _PSP_FW_VERSION == 401 || _PSP_FW_VERSION == 420
+#if _PSP_FW_VERSION == 420
+	if (sceKernelGetModel() == 2)
+	{
+		MAKE_CALL(text_addr + 0x2768, LoadRebootex);
+		_sw(0x3C0188FC, text_addr + 0x27AC);
+		_sw(0x1000000B, text_addr + 0x1E74);
+		_sw(0, text_addr + 0x1EB4);
+		_sw(0x10000008, text_addr + 0x1460);
+		_sw(0, text_addr + 0x1494);
+	}
+	else
+#endif
+	{
+		MAKE_CALL(text_addr + 0x279C, LoadRebootex);
+		_sw(0x3C0188FC, text_addr + 0x27E0);
 
-	// Allow LoadExecVSH and ExitVSHVSH in whatever user level
-	_sw(0x1000000B, text_addr + 0x1E6C);
-	_sw(0, text_addr + 0x1EAC);
-	_sw(0x10000008, text_addr + 0x1460);
-	_sw(0, text_addr + 0x1494);
+		// Allow LoadExecVSH and ExitVSHVSH in whatever user level
+		_sw(0x1000000B, text_addr + 0x1E6C);
+		_sw(0, text_addr + 0x1EAC);
+		_sw(0x10000008, text_addr + 0x1460);
+		_sw(0, text_addr + 0x1494);
+	}
 #else
 	MAKE_CALL(text_addr + FWOFS(0x27DC, FWOFS555(0x2898, 0x2900), LOADEXEC570(0x2BA8, 0x2DF4)), LoadRebootex);
 	_sw(0x3C0188fc, text_addr + FWOFS(0x2820, FWOFS555(0x28DC, 0x2944), LOADEXEC570(0x2BF4, 0x2E40)));
@@ -533,14 +557,24 @@ void PatchIsofsDriver(u32 text_addr)
 
 void PatchPower(u32 text_addr)
 {
-	_sw(0, text_addr + FWOFS401(0xC30, FWOFS(0xCA8, 0xCA8, 0xCE0)));
+	u32 offset = FWOFS401(0xC30, FWOFS(0xCA8, 0xCA8, 0xCE0));
+#if _PSP_FW_VERSION == 420
+	if (sceKernelGetModel() == 2)
+		offset = 0xC0C;
+#endif
+	_sw(0, text_addr + offset);
 
 	ClearCaches();
 }
 
 void PatchWlan(u32 text_addr)
 {
-	_sw(0, text_addr + FWOFS401(0x25A8, FWOFS(0x25F4, 0x25F4, 0x2678)));
+	u32 offset = FWOFS401(0x25A8, FWOFS(0x25F4, 0x25F4, 0x2678));
+#if _PSP_FW_VERSION == 420
+	if (sceKernelGetModel() == 2)
+		offset = 0x25F4;
+#endif
+	_sw(0, text_addr + offset);
 	ClearCaches();
 }
 
@@ -704,8 +738,17 @@ void OnImposeLoad(u32 text_addr)
 			SceModule *mod = sceKernelFindModuleByName("sceUSB_Driver");
 			if (mod)
 			{
-				MAKE_DUMMY_FUNCTION0(mod->text_addr + FWOFS401(0x886C, FWOFS(0x8BA0, 0x8BA0, 0x9094)));
-				MAKE_DUMMY_FUNCTION0(mod->text_addr + FWOFS401(0x8874, FWOFS(0x8B90, 0x8B90, 0x908C)));
+				u32 charge_start = FWOFS401(0x886C, FWOFS(0x8BA0, 0x8BA0, 0x9094));
+				u32 charge_stop = FWOFS401(0x8874, FWOFS(0x8B90, 0x8B90, 0x908C));
+#if _PSP_FW_VERSION == 420
+				if (sceKernelGetModel() == 2)
+				{
+					charge_start = 0x8BA0;
+					charge_stop = 0x8B90;
+				}
+#endif
+				MAKE_DUMMY_FUNCTION0(mod->text_addr + charge_start);
+				MAKE_DUMMY_FUNCTION0(mod->text_addr + charge_stop);
 				ClearCaches();
 			}
 		}

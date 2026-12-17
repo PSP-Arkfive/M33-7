@@ -23,6 +23,8 @@
 PSP_MODULE_INFO("SystemControl", 0x3007, 2, 1);
 #if _PSP_FW_VERSION == 401
 const int module_sdk_version = 0x04000110;
+#elif _PSP_FW_VERSION == 420
+const int module_sdk_version = 0x04020010;
 #else
 const int module_sdk_version = 0x5000010;
 #endif
@@ -761,14 +763,23 @@ static int ApplyPspRelSectionPatched(uint32_t *bases, uint32_t *addresses,
 			addresses, sizes, segments, relocations, count);
 }
 
+#if _PSP_FW_VERSION == 420
+#define LOADCORE_420(v420, other) (is_420_03g ? (v420) : (other))
+#else
+#define LOADCORE_420(v420, other) (other)
+#endif
+
 void PatchLoadCore()
 {
 	SceModule *mod = sceKernelFindModuleByName("sceLoaderCore");
 	u32 text_addr = mod->text_addr;
+#if _PSP_FW_VERSION == 420
+	int is_420_03g = sceKernelGetModel() == 2;
+#endif
 
-	u32 apply_offset = FWOFS401(0x5AAC, FWOFS(0x5AC8, 0x5ACC, 0x5AC4));
-	u32 call1_offset = FWOFS401(0x524C, FWOFS(0x5268, 0x526C, 0x5264));
-	u32 call2_offset = FWOFS401(0x5310, FWOFS(0x532C, 0x5330, 0x5328));
+	u32 apply_offset = LOADCORE_420(0x5AA8, FWOFS401(0x5AAC, FWOFS(0x5AC8, 0x5ACC, 0x5AC4)));
+	u32 call1_offset = LOADCORE_420(0x5248, FWOFS401(0x524C, FWOFS(0x5268, 0x526C, 0x5264)));
+	u32 call2_offset = LOADCORE_420(0x530C, FWOFS401(0x5310, FWOFS(0x532C, 0x5330, 0x5328)));
 	u32 apply_call = 0x0C000000 | (((text_addr + apply_offset) >> 2) & 0x03FFFFFF);
 	if (mod->text_size >= apply_offset + 8 &&
 	    _lw(text_addr + apply_offset) == 0x27BDFFD0 &&
@@ -784,19 +795,19 @@ void PatchLoadCore()
 	}
 
 	/* Patch calls and references to sceKernelCheckExecFile */
-	_sw((u32)sceKernelCheckExecFilePatched, text_addr + FWOFS401(0x8508, FWOFS502(0x84A4, FWOFS555(0x8514, 0x85D4), 0x84C4, 0x8660)));
+	_sw((u32)sceKernelCheckExecFilePatched, text_addr + LOADCORE_420(0x84E4, FWOFS401(0x8508, FWOFS502(0x84A4, FWOFS555(0x8514, 0x85D4), 0x84C4, 0x8660))));
 	MAKE_CALL(text_addr + FWOFS401(0x160C, FWOFS(0x1628, 0x1628, 0x1578)), sceKernelCheckExecFilePatched);
 	MAKE_CALL(text_addr + FWOFS401(0x165C, FWOFS(0x1678, 0x1678, 0x15C8)), sceKernelCheckExecFilePatched);
-	MAKE_CALL(text_addr + FWOFS401(0x49BC, FWOFS(0x49D8, 0x49DC, 0x49D4)), sceKernelCheckExecFilePatched);
+	MAKE_CALL(text_addr + LOADCORE_420(0x49B8, FWOFS401(0x49BC, FWOFS(0x49D8, 0x49DC, 0x49D4))), sceKernelCheckExecFilePatched);
 
 	/* Change switch table */
-	_sw(_lw(text_addr + FWOFS401(0x892C, FWOFS(0x89C0, FWOFS555(0x8A4C, 0x8B10), 0x8B64))), text_addr + FWOFS401(0x8948, FWOFS(0x89DC, FWOFS555(0x8A68, 0x8B2C), 0x8B80)));
+	_sw(_lw(text_addr + LOADCORE_420(0x89C8, FWOFS401(0x892C, FWOFS(0x89C0, FWOFS555(0x8A4C, 0x8B10), 0x8B64)))), text_addr + LOADCORE_420(0x89E4, FWOFS401(0x8948, FWOFS(0x89DC, FWOFS555(0x8A68, 0x8B2C), 0x8B80))));
 
 	/* Patch 2 functions called by sceKernelProbeExecutableObject */
-	ProbeExec1 = (void *)(text_addr + FWOFS401(0x61BC, FWOFS(0x61D8, 0x61DC, 0x61D4)));
-	ProbeExec2 = (void *)(text_addr + FWOFS401(0x60D8, FWOFS(0x60F4, 0x60F8, 0x60F0)));
+	ProbeExec1 = (void *)(text_addr + LOADCORE_420(0x61B8, FWOFS401(0x61BC, FWOFS(0x61D8, 0x61DC, 0x61D4))));
+	ProbeExec2 = (void *)(text_addr + LOADCORE_420(0x60D4, FWOFS401(0x60D8, FWOFS(0x60F4, 0x60F8, 0x60F0))));
 	MAKE_CALL(text_addr + FWOFS401(0x46B0, FWOFS(0x46D0, 0x46D0, 0x4670)), ProbeExec1Patched);
-	MAKE_CALL(text_addr + FWOFS401(0x4850, FWOFS(0x486C, 0x486C, 0x4848)), ProbeExec2Patched);
+	MAKE_CALL(text_addr + LOADCORE_420(0x484C, FWOFS401(0x4850, FWOFS(0x486C, 0x486C, 0x4848))), ProbeExec2Patched);
 
 	/* Allow kernel modules to have syscall exports */
 	// andi t0, v1, 0x4000 -> lui t0, 0 (5.70 has a single check, using t1)
@@ -805,15 +816,15 @@ void PatchLoadCore()
 
 	/* Allow higher firmware modules to load */
 	// movz a0, zero, a1 -> mov a0, zero (5.70: bnez a2 -> nop)
-	_sw(FWOFS401(0x00002021, FWOFS502(0x00002021, 0x00002021, 0x00002021, 0)), text_addr + FWOFS401(0x7C9C, FWOFS502(0x7CD8, FWOFS555(0x7D44, 0x7DE4), 0x7CF4, 0x7E40)));
+	_sw(FWOFS401(0x00002021, FWOFS502(0x00002021, 0x00002021, 0x00002021, 0)), text_addr + LOADCORE_420(0x7CB8, FWOFS401(0x7C9C, FWOFS502(0x7CD8, FWOFS555(0x7D44, 0x7DE4), 0x7CF4, 0x7E40))));
 
 	// Allow ModuleMgrForKernel to load sdk kernel modules
-	_sw(0, text_addr + FWOFS401(0x684C, FWOFS(0x6888, 0x688C, 0x6884)));
-	_sw(0, text_addr + FWOFS401(0x6850, FWOFS(0x688C, 0x6890, 0x6888)));
+	_sw(0, text_addr + LOADCORE_420(0x6868, FWOFS401(0x684C, FWOFS(0x6888, 0x688C, 0x6884))));
+	_sw(0, text_addr + LOADCORE_420(0x686C, FWOFS401(0x6850, FWOFS(0x688C, 0x6890, 0x6888))));
 
 	// Allow ModuleMgrForKernel to load sdk user modules
-	_sw(0, text_addr + FWOFS401(0x695C, FWOFS(0x6998, 0x699C, 0x6A2C)));
-	_sw(0, text_addr + FWOFS401(0x6960, FWOFS(0x699C, 0x69A0, 0x6A30)));
+	_sw(0, text_addr + LOADCORE_420(0x6978, FWOFS401(0x695C, FWOFS(0x6998, 0x699C, 0x6A2C))));
+	_sw(0, text_addr + LOADCORE_420(0x697C, FWOFS401(0x6960, FWOFS(0x699C, 0x69A0, 0x6A30))));
 
 	/* Patch init start */
 	MAKE_CALL(text_addr + FWOFS401(0x1E40, FWOFS(0x1E5C, 0x1E5C, 0x1DAC)), PatchInit);
@@ -821,13 +832,24 @@ void PatchLoadCore()
 	_sw(FWOFS401(0x02E02021, FWOFS(0x02E02021, 0x02E02021, 0x02202021)), text_addr + FWOFS401(0x1E44, FWOFS(0x1E60, 0x1E60, 0x1DB0)));
 }
 
+#undef LOADCORE_420
+
+#if _PSP_FW_VERSION == 420
+#define MODULEMGR_420(v420, other) (is_420_03g ? (v420) : (other))
+#else
+#define MODULEMGR_420(v420, other) (other)
+#endif
+
 void PatchModuleMgr()
 {
 	SceModule *mod = sceKernelFindModuleByName("sceModuleManager");
 	u32 text_addr = mod->text_addr;
+#if _PSP_FW_VERSION == 420
+	int is_420_03g = sceKernelGetModel() == 2;
+#endif
 
 	/* Patch ModuleMgr sceKernelCheckExec calls */
-	MAKE_JUMP(text_addr + FWOFS401(0x8070, FWOFS(0x8024, FWOFS555(0x8328, 0x8478), 0x8038)), sceKernelCheckExecFilePatched);
+	MAKE_JUMP(text_addr + MODULEMGR_420(0x8014, FWOFS401(0x8070, FWOFS(0x8024, FWOFS555(0x8328, 0x8478), 0x8038))), sceKernelCheckExecFilePatched);
 
 	/* NoDeviceCheckPatch  */
 	_sw(0, text_addr + 0x760); // sceKernelLoadModule (User)
@@ -841,9 +863,9 @@ void PatchModuleMgr()
 	_sw(0, text_addr + FWOFS401(0x2FE4, FWOFS(0x2FE4, FWOFS555(0x31EC, 0x3234), 0x308C))); // sceKernelLoadModule (Kernel)
 	_sw(0x10000010, text_addr + FWOFS401(0x3010, FWOFS(0x3010, FWOFS555(0x3218, 0x3260), 0x30B8))); // sceKernelLoadModule (Kernel)
 
-	PartitionCheck = (void *)(text_addr + FWOFS401(0x78C0, FWOFS(0x78F4, FWOFS555(0x7BB8, 0x7D08), 0x785C)));
-	MAKE_CALL(text_addr + FWOFS401(0x5F08, FWOFS(0x5F3C, FWOFS555(0x61A4, 0x6234), 0x5D8C)), PartitionCheckPatched);
-	MAKE_CALL(text_addr + FWOFS401(0x6284, FWOFS(0x62B8, FWOFS555(0x6520, 0x65B0), 0x6108)), PartitionCheckPatched);
+	PartitionCheck = (void *)(text_addr + MODULEMGR_420(0x78B4, FWOFS401(0x78C0, FWOFS(0x78F4, FWOFS555(0x7BB8, 0x7D08), 0x785C))));
+	MAKE_CALL(text_addr + MODULEMGR_420(0x5EFC, FWOFS401(0x5F08, FWOFS(0x5F3C, FWOFS555(0x61A4, 0x6234), 0x5D8C))), PartitionCheckPatched);
+	MAKE_CALL(text_addr + MODULEMGR_420(0x6278, FWOFS401(0x6284, FWOFS(0x62B8, FWOFS555(0x6520, 0x65B0), 0x6108))), PartitionCheckPatched);
 
 	// Add in some patches from TyRaNiD to allow modules before init
 	// to be queried with sceKernelQueryModuleInfo
@@ -852,9 +874,11 @@ void PatchModuleMgr()
 	_sw(0, text_addr + FWOFS401(0x3FCC, FWOFS(0x3FCC, FWOFS555(0x41D4, 0x424C), 0x3FC0)));
 
 	// New Patches in 3.70+ to replace the ApplyPspRelSection stuff
-	MAKE_JUMP(text_addr + FWOFS401(0x8140, FWOFS(0x817C, FWOFS555(0x8480, 0x85D0), 0x8138)), sceKernelCreateThreadPatched);
-	MAKE_JUMP(text_addr + FWOFS401(0x8188, FWOFS(0x81C4, FWOFS555(0x84C8, 0x8618), 0x8180)), sceKernelStartThreadPatched);
+	MAKE_JUMP(text_addr + MODULEMGR_420(0x813C, FWOFS401(0x8140, FWOFS(0x817C, FWOFS555(0x8480, 0x85D0), 0x8138))), sceKernelCreateThreadPatched);
+	MAKE_JUMP(text_addr + MODULEMGR_420(0x8184, FWOFS401(0x8188, FWOFS(0x81C4, FWOFS555(0x84C8, 0x8618), 0x8180))), sceKernelStartThreadPatched);
 }
+
+#undef MODULEMGR_420
 
 void PatchMemlmd()
 {
@@ -863,7 +887,7 @@ void PatchMemlmd()
 
 	if (sceKernelGetModel() == 0)
 	{
-#if _PSP_FW_VERSION == 401
+#if _PSP_FW_VERSION == 401 || _PSP_FW_VERSION == 420
 		MAKE_CALL(text_addr + 0x10D8, UnsignCheckPatched);
 		MAKE_CALL(text_addr + 0x112C, UnsignCheckPatched);
 		UnsignCheck = (void *)(text_addr + 0xF10);
@@ -956,11 +980,22 @@ void PatchInterruptMgr()
 	SceModule *mod = sceKernelFindModuleByName("sceInterruptManager");
 	u32 text_addr = mod->text_addr;
 
-#if _PSP_FW_VERSION == 401
+#if _PSP_FW_VERSION == 401 || _PSP_FW_VERSION == 420
 	// Allow kernel-mode syscalls and stop kmem protection regeneration.
-	_sw(0, text_addr + 0x13E4);
-	_sw(0, text_addr + 0x1494);
-	_sw(0, text_addr + 0x1498);
+#if _PSP_FW_VERSION == 420
+	if (sceKernelGetModel() == 2)
+	{
+		_sw(0, text_addr + 0x13A4);
+		_sw(0, text_addr + 0x1454);
+		_sw(0, text_addr + 0x1458);
+	}
+	else
+#endif
+	{
+		_sw(0, text_addr + 0x13E4);
+		_sw(0, text_addr + 0x1494);
+		_sw(0, text_addr + 0x1498);
+	}
 #else
 	// Allow execution of syscalls in kmode
 	_sw(0, text_addr + FWOFS(0x145C, 0x145C, 0xD70));

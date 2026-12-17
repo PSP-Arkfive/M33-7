@@ -618,26 +618,36 @@ int sceIoMkdirPatched(const char *dir, SceMode mode)
 	return sceIoMkdir(dir, mode);
 }
 
+#if _PSP_FW_VERSION == 420
+#define VSH_IO_420(v420, other) (is_420_03g ? (v420) : (other))
+#else
+#define VSH_IO_420(v420, other) (other)
+#endif
+
 void IoPatches()
 {
 	SceModule *mod;
 	u32 text_addr;
+#if _PSP_FW_VERSION == 420
+	int is_420_03g = sceKernelGetModel() == 2;
+#endif
 
 	mod = sceKernelFindModuleByName("sceIOFileManager");
 	text_addr = mod->text_addr;
 
 	// Patcth IoFileMgrForUser syscalls
-	PatchSyscall(text_addr + FWOFS401(0x1414, FWOFS(0x144C, 0x144C, 0x1440)), sceIoDopenPatched);
-	PatchSyscall(text_addr + FWOFS401(0x1590, FWOFS(0x15CC, 0x15CC, 0x15B4)), sceIoDreadPatched);
-	PatchSyscall(text_addr + FWOFS401(0x1640, FWOFS(0x167C, 0x167C, 0x1664)), sceIoDclosePatched);
-	PatchSyscall(text_addr + FWOFS401(0x3C4C, FWOFS(0x3CD0, 0x3CD0, 0x4098)), sceIoOpenPatched);
-	PatchSyscall(text_addr + FWOFS401(0x3C0C, FWOFS(0x3C90, 0x3C90, 0x4058)), sceIoClosePatched);
-	PatchSyscall(text_addr + FWOFS401(0x3D64, FWOFS(0x3DE8, 0x3DE8, 0x41A8)), sceIoReadPatched);
-	PatchSyscall(text_addr + FWOFS401(0x3DD4, FWOFS(0x3E58, 0x3E58, 0x4218)), sceIoLseekPatched);
-	PatchSyscall(text_addr + FWOFS401(0x3E0C, FWOFS(0x3E90, 0x3E90, 0x4250)), sceIoLseek32Patched);
-	PatchSyscall(text_addr + FWOFS401(0x3F00, FWOFS(0x3F84, 0x3F84, 0x4344)), sceIoGetstatPatched);
-	PatchSyscall(text_addr + FWOFS401(0x3F20, FWOFS(0x3FA4, 0x3FA4, 0x4364)), sceIoChstatPatched);
-	PatchSyscall(text_addr + FWOFS401(0x16E0, FWOFS(0x171C, 0x171C, 0x1708)), sceIoRemovePatched);
-	PatchSyscall(text_addr + FWOFS401(0x3EC0, FWOFS(0x3F44, 0x3F44, 0x4304)), sceIoRmdirPatched);
-	PatchSyscall(text_addr + FWOFS401(0x3EA4, FWOFS(0x3F28, 0x3F28, 0x42E8)), sceIoMkdirPatched);
+	PatchSyscall(text_addr + VSH_IO_420(0x1414, FWOFS401(0x1414, FWOFS(0x144C, 0x144C, 0x1440))), sceIoDopenPatched);
+	PatchSyscall(text_addr + VSH_IO_420(0x1594, FWOFS401(0x1590, FWOFS(0x15CC, 0x15CC, 0x15B4))), sceIoDreadPatched);
+	PatchSyscall(text_addr + VSH_IO_420(0x1644, FWOFS401(0x1640, FWOFS(0x167C, 0x167C, 0x1664))), sceIoDclosePatched);
+	PatchSyscall(text_addr + VSH_IO_420(0x3C9C, FWOFS401(0x3C4C, FWOFS(0x3CD0, 0x3CD0, 0x4098))), sceIoOpenPatched);
+	PatchSyscall(text_addr + VSH_IO_420(0x3C5C, FWOFS401(0x3C0C, FWOFS(0x3C90, 0x3C90, 0x4058))), sceIoClosePatched);
+	PatchSyscall(text_addr + VSH_IO_420(0x3DB4, FWOFS401(0x3D64, FWOFS(0x3DE8, 0x3DE8, 0x41A8))), sceIoReadPatched);
+	PatchSyscall(text_addr + VSH_IO_420(0x3E24, FWOFS401(0x3DD4, FWOFS(0x3E58, 0x3E58, 0x4218))), sceIoLseekPatched);
+	PatchSyscall(text_addr + VSH_IO_420(0x3E5C, FWOFS401(0x3E0C, FWOFS(0x3E90, 0x3E90, 0x4250))), sceIoLseek32Patched);
+	PatchSyscall(text_addr + VSH_IO_420(0x3F50, FWOFS401(0x3F00, FWOFS(0x3F84, 0x3F84, 0x4344))), sceIoGetstatPatched);
+	PatchSyscall(text_addr + VSH_IO_420(0x3F70, FWOFS401(0x3F20, FWOFS(0x3FA4, 0x3FA4, 0x4364))), sceIoChstatPatched);
+	PatchSyscall(text_addr + VSH_IO_420(0x16E4, FWOFS401(0x16E0, FWOFS(0x171C, 0x171C, 0x1708))), sceIoRemovePatched);
+	PatchSyscall(text_addr + VSH_IO_420(0x3F10, FWOFS401(0x3EC0, FWOFS(0x3F44, 0x3F44, 0x4304))), sceIoRmdirPatched);
+	PatchSyscall(text_addr + VSH_IO_420(0x3EF4, FWOFS401(0x3EA4, FWOFS(0x3F28, 0x3F28, 0x42E8))), sceIoMkdirPatched);
 }
+#undef VSH_IO_420

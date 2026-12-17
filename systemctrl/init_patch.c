@@ -368,7 +368,12 @@ int sctrlKernelSetInitMode(int mode)
 
 int sctrlHENRegisterHomebrewLoader(void *func)
 {
-	MAKE_JUMP(initcontrol.text_addr + FWOFS401(0x1B18, FWOFS(0x1B18, 0x1B38, 0x1D70)), (u32) func);
+	u32 offset = FWOFS401(0x1B18, FWOFS(0x1B18, 0x1B38, 0x1D70));
+#if _PSP_FW_VERSION == 420
+	if (sceKernelGetModel() == 2)
+		offset = 0x1B28;
+#endif
+	MAKE_JUMP(initcontrol.text_addr + offset, (u32) func);
 	ClearCaches();
 
 	return 0;
@@ -407,6 +412,11 @@ void sctrlHENTakeInitControl(int (* ictrl)(InitControl *))
 int PatchInit(int (* module_bootstart)(SceSize, BootInfo *), BootInfo *bootinfo)
 {
 	u32 text_addr = ((u32)module_bootstart) - 0xD0;
+	u32 start_module_offset = FWOFS401(0x1AF8, FWOFS(0x1B20, 0x1B40, 0x1DA0));
+#if _PSP_FW_VERSION == 420
+	if (sceKernelGetModel() == 2)
+		start_module_offset = 0x1B00;
+#endif
 
 	memset(&initcontrol, 0, sizeof(InitControl));
 
@@ -420,7 +430,7 @@ int PatchInit(int (* module_bootstart)(SceSize, BootInfo *), BootInfo *bootinfo)
 	initcontrol.FreeParamsAndBootInfo = (void *)(text_addr + FWOFS401(0x164C, FWOFS(0x164C, 0x164C, 0x640)));
 	initcontrol.ProcessCallbacks = (void *)(text_addr + FWOFS401(0x13D4, FWOFS(0x13D4, 0x13D4, 0x338)));
 
-	MAKE_JUMP(text_addr + FWOFS401(0x1AF8, FWOFS(0x1B20, 0x1B40, 0x1DA0)), sceKernelStartModulePatched);
+	MAKE_JUMP(text_addr + start_module_offset, sceKernelStartModulePatched);
 	ClearCaches();
 
 	return module_bootstart(4, bootinfo);

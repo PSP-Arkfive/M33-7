@@ -52,7 +52,7 @@ int mounted = 0, cso = 0;
 char *umdfile;
 int discsize = 0x7FFFFFFF;
 u32 text_addr;
-#if _PSP_FW_VERSION == 401
+#if _PSP_FW_VERSION == 401 || _PSP_FW_VERSION == 420
 u32 data_addr;
 #define NP_DATA_ADDR(offset) (data_addr + (offset) - 0x5A60)
 #else
@@ -266,7 +266,7 @@ int sceKernelStartThreadPatched(SceUID thid, SceSize arglen, void *argp)
 	if (thid == mount_thread)
 	{
 		SceModule *mod = sceKernelFindModuleByName("sceNp9660_driver");
-#if _PSP_FW_VERSION == 401
+#if _PSP_FW_VERSION == 401 || _PSP_FW_VERSION == 420
 		if (!mod || mod->nsegment < 2 || !mod->segmentaddr[1] || mod->segmentsize[1] < 0x17C)
 			return SCE_KERNEL_ERROR_ERROR;
 		data_addr = mod->segmentaddr[1];

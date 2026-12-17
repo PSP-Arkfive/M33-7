@@ -8,7 +8,7 @@ BUILDTOOLS = $(CFWSDK)/build-tools
 
 FLASH0 ?= ./build/flash0
 
-# Target firmware: make FW=500, FW=550, FW=570 (retail) or FW=502TT, FW=555TT (Testing Tool)
+# Target firmware: make FW=401, FW=420, FW=500, FW=550, FW=570 or FW=502TT, FW=555TT
 FW ?= 500
 # Boot configs, flash0 package list and package name suffix, Testing Tool firmwares are 01g only
 BOOTCNF = bootcnf
@@ -25,9 +25,11 @@ BTCNF_VER = 0x04000110
 NIDMAP_FW = 401
 BOOTCNF = bootcnf_401
 FLASH0_LIST = flash0_401.txt
-ifneq ($(strip $(USBDEVICE_PRX)),)
-FLASH0_LIST = dist/flash0_401_with_usb.txt
-endif
+else ifeq ($(FW),420)
+BTCNF_VER = 0x04020010
+NIDMAP_FW = 420
+BOOTCNF = bootcnf_420
+FLASH0_LIST = flash0_420.txt
 else ifeq ($(FW),500)
 BTCNF_VER = 0x05000010
 NIDMAP_FW = 500
@@ -52,19 +54,24 @@ BOOTCNF = bootcnf_tt
 FLASH0_LIST = flash0_tt.txt
 PKG_NAME = 555TT
 else
-$(error Unsupported FW=$(FW), use FW=401, 500, 550, 570, 502TT or 555TT)
+$(error Unsupported FW=$(FW), use FW=401, 420, 500, 550, 570, 502TT or 555TT)
+endif
+ifneq ($(filter 401 420,$(FW)),)
+ifneq ($(strip $(USBDEVICE_PRX)),)
+FLASH0_LIST = dist/flash0_$(FW)_with_usb.txt
+endif
 endif
 export FW FW_NUM NIDMAP_FW
 
 all: _prep _btcnf _galaxy _idcanager _march33 _popcorn _satelite _systemctrl _vshctrl _recovery _pkg
 
-ifeq ($(FW),401)
+ifneq ($(filter 401 420,$(FW)),)
 ifneq ($(strip $(USBDEVICE_PRX)),)
-_pkg: _usbdevice_401
-_usbdevice_401: $(USBDEVICE_PRX)
+_pkg: _usbdevice_4xx
+_usbdevice_4xx: $(USBDEVICE_PRX)
 	mkdir -p dist/flash0/kd
 	cp "$<" dist/flash0/kd/usbdevice.prx
-	cp flash0_401.txt $(FLASH0_LIST)
+	cp flash0_$(FW).txt $(FLASH0_LIST)
 	printf '%s\n' '/kd/usbdevice.prx,dist/flash0/kd/usbdevice.prx' >> $(FLASH0_LIST)
 endif
 endif
@@ -122,6 +129,7 @@ clean:
 	rm -rf dist
 	rm -f bootcnf/*.bin
 	rm -f bootcnf_401/*.bin
+	rm -f bootcnf_420/*.bin
 	rm -f systemctrl/rebootex.h
 	make -C psp-packer clean
 	make -C galaxy clean
