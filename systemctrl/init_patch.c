@@ -1,9 +1,11 @@
 #include <pspsdk.h>
 #include <fwoffsets.h>
 #include <pspkernel.h>
+#include <psperror.h>
 #include <systemctrl.h>
 #include <systemctrl_se.h>
 #include <systemctrl_m33.h>
+#include <plugin_list.h>
 
 #include <stdio.h>
 #include <string.h>
@@ -27,73 +29,50 @@ int LoadStartModule(char *module)
 	return sceKernelStartModule(mod, strlen(module)+1, module, NULL, NULL);
 }
 
-void trim(char *str)
+static void loadPluginList(const char *file, char *buffer)
 {
-	int len = strlen(str);
-	int i;
-
-	for (i = len-1; i >= 0; i--)
+	SceUID fd = sceIoOpen(file, PSP_O_RDONLY, 0);
+	int size = 0, result;
+	if (fd < 0)
 	{
-		if (str[i] == 0x20)
-		{
-			str[i] = 0;
-		}
-		else
-		{
+		if (fd != (int)SCE_ERROR_ERRNO_ENOENT && fd != (int)SCE_ERROR_ERRNO_ENODEV)
+			Kprintf("M33: Cannot open plugin list %s: 0x%08X\n", file, fd);
+		return;
+	}
+	while (size < PLUGIN_LIST_MAX_SIZE + 1)
+	{
+		result = sceIoRead(fd, buffer + size, PLUGIN_LIST_MAX_SIZE + 1 - size);
+		if (result <= 0)
 			break;
-		}
+		size += result;
 	}
-}
-
-int ReadLine(char *buf, int size, char *str, int *enabled)
-{
-	char ch = 0;
-	int n = 0;
-	int i = 0;
-	char *s = str;
-
-	while (1)
+	int close_result = sceIoClose(fd);
+	if (result < 0 || close_result < 0 || size > PLUGIN_LIST_MAX_SIZE)
 	{
-		if (i >= size)
-			break;
-
-		ch = buf[i];
-
-		if(ch < 0x20 && ch != '\t')
-		{
-			if (n != 0)
-			{
-				i++;
-				break;
-			}
-		}
-		else
-		{
-			*str++ = ch;
-			n++;
-		}
-
-		i++;
+		Kprintf("M33: Cannot read plugin list %s: 0x%08X\n", file,
+		        result < 0 ? result : close_result < 0 ? close_result : size);
+		return;
 	}
 
-	trim(s);
-
-	*enabled = 0;
-
-	if(i > 0)
+	int offset = 0;
+	PluginLine entry;
+	while ((result = pluginListNext(buffer, size, &offset, &entry)) != 0)
 	{
-		char *p = strpbrk(s, " \t");
-		if(p)
+		if (result < 0)
 		{
-			char *q = p + 1;
-			while(*q < 0) q++;
-			if(strcmp(q, "1") == 0)
-				*enabled = 1;
-			*p = 0;
+			Kprintf("M33: Invalid plugin entry in %s\n", file);
+			continue;
+		}
+		if (entry.enabled)
+		{
+			char path[PLUGIN_PATH_MAX];
+			memcpy(path, buffer + entry.path_start, entry.path_length);
+			path[entry.path_length] = 0;
+			result = LoadStartModule(path);
+			if (result < 0)
+				Kprintf("M33: Cannot load plugin %s: 0x%08X\n", path, result);
 		}
 	}
-
-	return i;
 }
 
 int Ms_Callback(u32 a0, int status)
@@ -110,7 +89,6 @@ int sceKernelStartModulePatched(SceUID modid, SceSize argsize, void *argp, int *
 	SceUID fpl = -1;
 	u32 *vshmain_args = NULL;
 	char *plug_buf = NULL;
-	char *p;
 	int res;
 
 	if (mod != NULL)
@@ -122,17 +100,25 @@ int sceKernelStartModulePatched(SceUID modid, SceSize argsize, void *argp, int *
 			{
 					if (config.skiplogo)
 					{
-						vshmain_args = (u32 *)oe_malloc(0x0400);
+						SceSize size = argsize > 0x400 ? argsize : 0x400;
+						if (argsize && !argp)
+							Kprintf("M33: Cannot preserve missing VSH arguments\n");
+						else if ((vshmain_args = (u32 *)oe_malloc(size)) == NULL)
+							Kprintf("M33: Cannot allocate VSH arguments\n");
+						else
+						{
+							memset(vshmain_args, 0, size);
+							if (argsize)
+								memcpy(vshmain_args, argp, argsize);
+							vshmain_args[0/4] = size;
+							vshmain_args[4/4] = 0x20;
+							vshmain_args[0x40/4] = 1;
+							vshmain_args[0x280/4] = 1;
+							vshmain_args[0x284/4] = 0x40003;
 
-						memset(vshmain_args, 0, 0x0400);
-						vshmain_args[0/4] = 0x0400;
-						vshmain_args[4/4] = 0x20;
-						vshmain_args[0x40/4] = 1;
-						vshmain_args[0x280/4] = 1;
-						vshmain_args[0x284/4] = 0x40003;
-
-						argsize = 0x0400;
-						argp = vshmain_args;
+							argsize = size;
+							argp = vshmain_args;
+						}
 					}
 			}
 		}
@@ -158,15 +144,33 @@ int sceKernelStartModulePatched(SceUID modid, SceSize argsize, void *argp, int *
 
 			if (sceKernelFindModuleByName(waitmodule))
 			{
-				SceUID fd;
-
 				plugindone = 1;
 				int initmode = sceKernelInitKeyConfig();
+				const char *ms_list = NULL;
+				const char *ef_list = NULL;
 
 				if (initmode == PSP_INIT_KEYCONFIG_VSH && !sceKernelFindModuleByName("scePspNpDrm_Driver"))
 				{
 					goto START_MODULE;
 				}
+
+				if (initmode == PSP_INIT_KEYCONFIG_VSH && !config.xmbplugins)
+				{
+					ms_list = "ms0:/seplugins/vsh.txt";
+					ef_list = "ef0:/seplugins/vsh.txt";
+				}
+				else if (initmode == PSP_INIT_KEYCONFIG_GAME && !config.gameplugins)
+				{
+					ms_list = "ms0:/seplugins/game.txt";
+					ef_list = "ef0:/seplugins/game.txt";
+				}
+				else if (initmode == PSP_INIT_KEYCONFIG_POPS && !config.popsplugins)
+				{
+					ms_list = "ms0:/seplugins/pops.txt";
+					ef_list = "ef0:/seplugins/pops.txt";
+				}
+				if (!ms_list)
+					goto START_MODULE;
 
 				if (!ms_status)
 				{
@@ -190,128 +194,29 @@ int sceKernelStartModulePatched(SceUID modid, SceSize argsize, void *argp, int *
 					}
 				}
 
-				if (!ms_status)
+				if (!ms_status && sceKernelGetModel() != 4)
 				{
 					goto START_MODULE;
 				}
 
-				fpl = sceKernelCreateFpl("", PSP_MEMORY_PARTITION_KERNEL, 0, 1024, 1, NULL);
+				fpl = sceKernelCreateFpl("", PSP_MEMORY_PARTITION_KERNEL, 0, PLUGIN_LIST_MAX_SIZE + 1, 1, NULL);
 				if (fpl < 0)
-					goto START_MODULE;
-
-				sceKernelAllocateFpl(fpl, (void *)&plug_buf, NULL);
-
-				fd = sceIoOpen("ms0:/seplugins/vsh.txt", PSP_O_RDONLY, 0);
-				if (fd >= 0)
 				{
-					int size = sceIoRead(fd, plug_buf, 1024);
-					p = plug_buf;
-
-					for (int i = 0; i < 5; i++)
-					{
-						char plugin[64];
-						memset(plugin, 0, sizeof(plugin));
-
-						int enabled;
-						res = ReadLine(p, size, plugin, &enabled);
-						if (res > 0)
-						{
-							if (initmode == PSP_INIT_KEYCONFIG_VSH)
-							{
-								if (enabled)
-								{
-									LoadStartModule(plugin);
-								}
-							}
-
-							size -= res;
-							p += res;
-						}
-						else
-						{
-							break;
-						}
-					}
-
-					sceIoClose(fd);
-				}
-
-				if (initmode == PSP_INIT_KEYCONFIG_VSH)
+					Kprintf("M33: Cannot create plugin buffer: 0x%08X\n", fpl);
 					goto START_MODULE;
-
-				fd= sceIoOpen("ms0:/seplugins/game.txt", PSP_O_RDONLY, 0);
-				if (fd >= 0)
-				{
-					int size = sceIoRead(fd, plug_buf, 1024);
-					p = plug_buf;
-
-					for (int i = 0; i < 5; i++)
-					{
-						char plugin[64];
-						memset(plugin, 0, sizeof(plugin));
-
-						int enabled;
-						res = ReadLine(p, size, plugin, &enabled);
-
-						if (res > 0)
-						{
-							if (initmode == PSP_INIT_KEYCONFIG_GAME)
-							{
-								if (enabled)
-								{
-									LoadStartModule(plugin);
-								}
-							}
-
-							size -= res;
-							p += res;
-						}
-						else
-						{
-							break;
-						}
-					}
-
-					sceIoClose(fd);
 				}
-
-				if (initmode == PSP_INIT_KEYCONFIG_GAME)
+				res = sceKernelAllocateFpl(fpl, (void *)&plug_buf, NULL);
+				if (res < 0)
+				{
+					Kprintf("M33: Cannot allocate plugin buffer: 0x%08X\n", res);
+					sceKernelDeleteFpl(fpl);
+					fpl = -1;
 					goto START_MODULE;
-
-				if (initmode == PSP_INIT_KEYCONFIG_POPS)
-				{
-					fd = sceIoOpen("ms0:/seplugins/pops.txt", PSP_O_RDONLY, 0);
-					if (fd >= 0)
-					{
-						int size = sceIoRead(fd, plug_buf, 1024);
-						p = plug_buf;
-
-						for (int i = 0; i < 5; i++)
-						{
-							char plugin[64];
-							memset(plugin, 0, sizeof(plugin));
-
-							int enabled;
-							res = ReadLine(p, size, plugin, &enabled);
-							if (res > 0)
-							{
-								if (enabled)
-								{
-									LoadStartModule(plugin);
-								}
-
-								size -= res;
-								p += res;
-							}
-							else
-							{
-								break;
-							}
-						}
-
-						sceIoClose(fd);
-					}
 				}
+				if (ms_status)
+					loadPluginList(ms_list, plug_buf);
+				if (sceKernelGetModel() == 4)
+					loadPluginList(ef_list, plug_buf);
 			}
 		}
 	}

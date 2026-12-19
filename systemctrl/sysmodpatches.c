@@ -23,6 +23,7 @@
 #include <systemctrl.h>
 #include <systemctrl_se.h>
 #include <rebootexconfig.h>
+#include <ms_speed.h>
 
 #include "sysmodpatches.h"
 #include "main.h"
@@ -759,6 +760,15 @@ void OnImposeLoad(u32 text_addr)
 
 void OnSystemStatusIdle()
 {
+	int key = sceKernelInitKeyConfig();
+	if (((config.fastms & MS_SPEED_VSH) && key == PSP_INIT_KEYCONFIG_VSH) ||
+	    ((config.fastms & MS_SPEED_GAME) && key == PSP_INIT_KEYCONFIG_GAME) ||
+	    ((config.fastms & MS_SPEED_POPS) && key == PSP_INIT_KEYCONFIG_POPS))
+	{
+		int result = msSpeedInit();
+		if (result < 0)
+			Kprintf("M33: Memory Stick speedup initialization failed: 0x%08X\n", result);
+	}
 	if (sceKernelBootFrom() == PSP_BOOT_DISC)
 	{
 		SetSpeed(config.umdisocpuspeed, config.umdisobusspeed);

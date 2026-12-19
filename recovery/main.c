@@ -16,9 +16,11 @@
 #include "conf.h"
 #include "display.h"
 #include "recovery_usb.h"
+#include "plugins.h"
 #include "recovery_launch.h"
 #include <pspreg.h>
 #include <systemctrl.h>
+#include <ms_speed.h>
 
 PSP_MODULE_INFO("Recovery mode", 0x800, 1, 0);
 
@@ -110,36 +112,6 @@ int set_registry_value(const char *dir, const char *name, unsigned int val)
         return ret;
 }
 
-#if 0
-int ReadLine(SceUID fd, char *str)
-{
-	char ch = 0;
-	int n = 0;
-
-	while (1)
-	{
-		if (sceIoRead(fd, &ch, 1) != 1)
-			return n;
-
-		if (ch < 0x20)
-		{
-			if (n != 0)
-				return n;
-		}
-		else
-		{
-			*str++ = ch;
-			n++;
-		}
-	}
-}
-
-char plugins[11][64];
-char *plugins_p[16];
-u8 plugcon[15];
-int nvsh = 0, ngame = 0, npops = 0;
-#endif
-
 #define PROGRAM "ms0:/PSP/GAME/RECOVERY/EBOOT.PBP"
 
 char hide[64], noumd[64], region[64];
@@ -192,6 +164,23 @@ static void not_implemented(void)
 	delay(1500000);
 }
 
+static const int ms_speed_values[] = {
+	0, MS_SPEED_VSH | MS_SPEED_GAME | MS_SPEED_POPS, MS_SPEED_VSH,
+	MS_SPEED_VSH | MS_SPEED_GAME, MS_SPEED_VSH | MS_SPEED_POPS,
+	MS_SPEED_GAME, MS_SPEED_GAME | MS_SPEED_POPS, MS_SPEED_POPS
+};
+static const char *ms_speed_names[] = {
+	"Never", "Always", "VSH", "VSH & GAME", "VSH & POPS", "GAME", "GAME & POPS", "POPS"
+};
+
+static int ms_speed_index(int value)
+{
+	for (int i = 0; i < sizeof(ms_speed_values) / sizeof(ms_speed_values[0]); i++)
+		if (ms_speed_values[i] == value)
+			return i;
+	return 0;
+}
+
 static int recovery_thread(SceSize args, void *argp) {
 	(void)args;
 	(void)argp;
@@ -200,7 +189,7 @@ static int recovery_thread(SceSize args, void *argp) {
 	char *mainmsg = "\nM33 Recovery mode\nMain menu";
 	char *advitems[] = { "Back", "Advanced configuration ->", "Toggle USB (flash0)", "Toggle USB (flash1)", "Toggle USB (flash2)", "Toggle USB (flash3)", "Format flash1 and reset settings" };
 	char *advmsg = "\nM33 Recovery Mode\nAdvanced";
-	char *conitems[] = { "Back", "", "", "Game folder homebrew", "Autorun program at /PSP/GAME/BOOT/EBOOT.PBP", "", "", "", "", "Use M33 network update", "", "", "XMB plugins", "GAME plugins", "POPS plugins", "" };
+	char *conitems[] = { "Back", "", "", "Game folder homebrew", "Autorun program at /PSP/GAME/BOOT/EBOOT.PBP", "", "", "", "", "Use M33 network update", "", "", "", "", "", "", "" };
 	char *conmsg = "\nM33 Recovery mode\nConfiguration";
 	char *adconitems[] = { "Back", "Plain modules in UMD/ISO", "" };
 	char *speeditems[] = { "Back", "", "" };
@@ -298,7 +287,7 @@ static int recovery_thread(SceSize args, void *argp) {
 
 			while(o) 
 			{
-				char skip[96], vshmenu[64], usbdevice[64], pictures[64], charge[64], version[64];
+				char skip[96], vshmenu[64], usbdevice[64], pictures[64], charge[64], version[64], ms_speed[64], xmbplugins[64], gameplugins[64], popsplugins[64];
 				const char *usb_devices[] = { "Memory Stick", "Flash 0", "Flash 1", "Flash 2", "Flash 3", "UMD Disc" };
 
 				clearScreen();
@@ -328,13 +317,21 @@ static int recovery_thread(SceSize args, void *argp) {
 				sprintf(pictures, "Hide PIC0/PIC1 (currently: %s)", config.hidepics ? "Enabled" : "Disabled");
 				sprintf(charge, "USB charging (PSP-2000+) (currently: %s)", config.usbcharge ? "Enabled" : "Disabled");
 				sprintf(version, "Use version.txt (currently: %s)", config.versiontxt ? "Enabled" : "Disabled");
+				sprintf(ms_speed, "Speed up MS access (currently: %s)", ms_speed_names[ms_speed_index(config.fastms)]);
+				sprintf(xmbplugins, "XMB plugins (currently: %s)", config.xmbplugins ? "Disabled" : "Enabled");
+				sprintf(gameplugins, "GAME plugins (currently: %s)", config.gameplugins ? "Disabled" : "Enabled");
+				sprintf(popsplugins, "POPS plugins (currently: %s)", config.popsplugins ? "Disabled" : "Enabled");
 				conitems[5] = noumd;
 				conitems[6] = region;
 				conitems[7] = vshmenu;
 				conitems[8] = usbdevice;
 				conitems[10] = pictures;
 				conitems[11] = charge;
+				conitems[12] = xmbplugins;
+				conitems[13] = gameplugins;
+				conitems[14] = popsplugins;
 				conitems[15] = version;
+				conitems[16] = ms_speed;
 
 				result = doMenu(conitems, sizeof(conitems)/sizeof(conitems[0]), oldselection, conmsg, 2, 7);
 				
@@ -396,13 +393,25 @@ static int recovery_thread(SceSize args, void *argp) {
 					config.usbcharge = !config.usbcharge;
 					configchanged = 1;
 				}
+				else if (result >= 12 && result <= 14)
+				{
+					int *setting = result == 12 ? &config.xmbplugins :
+					               result == 13 ? &config.gameplugins : &config.popsplugins;
+					*setting = !*setting;
+					configchanged = 1;
+				}
 				else if (result == 15)
 				{
 					config.versiontxt = !config.versiontxt;
 					configchanged = 1;
 				}
-				else if (result == 3 || result == 4 || result == 9 ||
-				         (result >= 12 && result <= 14))
+				else if (result == 16)
+				{
+					int index = ms_speed_index(config.fastms);
+					config.fastms = ms_speed_values[(index + 1) % (sizeof(ms_speed_values) / sizeof(ms_speed_values[0]))];
+					configchanged = 1;
+				}
+				else if (result == 3 || result == 4 || result == 9)
 				{
 					not_implemented();
 				}
@@ -513,144 +522,14 @@ static int recovery_thread(SceSize args, void *argp) {
 
 		if (result == 5)
 		{
-#if 0
-			/* Legacy conf.bin state is not consumed by the M33-7 plugin loader. */
-			while (1)
+			if (recovery_usb_active())
 			{
-				clearScreen();
-
-				SceUID fd;
-				int i;
-				char *p;
-
-				ngame = 0;
-				nvsh = 0;
-				npops = 0;
-
-				memset(plugcon, 0, 15);
-
-				fd = sceIoOpen("ms0:/seplugins/conf.bin", PSP_O_RDONLY, 0777);
-				sceIoRead(fd, plugcon, 15);
-				sceIoClose(fd);
-
-				memset(plugins, 0, sizeof(plugins));
-
-				fd = sceIoOpen("ms0:/seplugins/vsh.txt", PSP_O_RDONLY, 0777);
-				if (fd >= 0)
-				{
-					for (i = 0; i < 5; i++)
-					{
-						if (ReadLine(fd, plugins[i+1]) > 0)
-						{
-							p = strrchr(plugins[i+1], '/');
-							if (p)
-							{
-								strcpy(plugins[i+1], p+1);
-							}
-
-							strcat(plugins[i+1], " [VSH]");
-							nvsh++;
-						}
-						else
-						{
-							break;
-						}
-					}
-
-					sceIoClose(fd);
-				}
-
-				fd = sceIoOpen("ms0:/seplugins/game.txt", PSP_O_RDONLY, 0777);
-				if (fd >= 0)
-				{
-					for (i = 0; i < 5; i++)
-					{
-						if (ReadLine(fd, plugins[i+nvsh+1]) > 0)
-						{
-							p = strrchr(plugins[i+nvsh+1], '/');
-							if (p)
-							{
-								strcpy(plugins[i+nvsh+1], p+1);
-							}
-
-							strcat(plugins[i+nvsh+1], " [GAME]");
-							ngame++;
-						}
-						else
-						{
-							break;
-						}
-					}
-
-					sceIoClose(fd);
-				}
-
-				fd = sceIoOpen("ms0:/seplugins/pops.txt", PSP_O_RDONLY, 0777);
-				if (fd >= 0)
-				{
-					for (i = 0; i < 5; i++)
-					{
-						if (ReadLine(fd, plugins[i+nvsh+ngame+1]) > 0)
-						{
-							p = strrchr(plugins[i+nvsh+ngame+1], '/');
-							if (p)
-							{
-								strcpy(plugins[i+nvsh+ngame+1], p+1);
-							}
-
-							strcat(plugins[i+nvsh+ngame+1], " [POPS]");
-							npops++;
-						}
-						else
-						{
-							break;
-						}
-					}
-
-					sceIoClose(fd);
-				}
-
-				strcpy(plugins[0], "Back");
-
-				for (i = 0; i < (ngame+nvsh+npops+1); i++)
-				{
-					if (i != 0)
-						strcat(plugins[i], (plugcon[i-1]) ? " (Enabled) " : " (Disabled)");
-
-					plugins_p[i] = plugins[i];
-				}
-
-				result = doMenu(plugins_p, ngame+nvsh+npops+1, 0, "Plugins", 2, 7);
-
-				if(result == 0) { printf(" > Back..."); delay(1000000); break; }
-				else if (result != -1)
-				{
-					char str[256];
-
-					strcpy(str, plugins_p[result]);
-					str[strlen(str)-11] = 0;
-
-					plugcon[result-1] = !plugcon[result-1];
-
-					if (plugcon[result-1])
-						strcat(str, ": Enabled");
-					else
-						strcat(str, ": Disabled");
-
-					printf(str);
-					SceUID fd = sceIoOpen("ms0:/seplugins/conf.bin", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
-
-					sceIoWrite(fd, plugcon, sizeof(plugcon));
-					sceIoClose(fd);
-					delay(900000);
-				}
-
-				scePowerTick(0);
+				printf(" > Disable USB before managing plugins");
+				delay(1500000);
 			}
-#endif
-			not_implemented();
+			else
+				pluginManager();
 		}
-
 		else if (result == 6)
 		{
 			while (1)
@@ -739,7 +618,7 @@ static int recovery_thread(SceSize args, void *argp) {
 			}
 		}
 
-		else if(result == 7) 
+		else if(result == 7)
 		{ 
 			if (recovery_usb_active())
 			{

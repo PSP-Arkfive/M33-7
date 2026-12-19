@@ -4,6 +4,7 @@
 #include <pspkernel.h>
 #include <psperror.h>
 #include "conf.h"
+#include <ms_speed.h>
 
 static unsigned char file_data[sizeof(SEConfigM33)];
 static int file_size;
@@ -52,6 +53,7 @@ int main(void)
 	config.umdmode = MODE_NP9660;
 	config.usbcharge = 1;
 	config.versiontxt = 1;
+	config.fastms = MS_SPEED_VSH | MS_SPEED_POPS;
 	config.bootconffileindex = 7;
 	memcpy(file_data, &config, sizeof(config));
 	file_size = sizeof(config);
@@ -61,6 +63,7 @@ int main(void)
 	assert(SE_GetConfig(&loaded) == 0);
 	assert(loaded.skiplogo == 1 && loaded.umdmode == MODE_NP9660);
 	assert(loaded.usbcharge == 1 && loaded.versiontxt == 1);
+	assert(loaded.fastms == (MS_SPEED_VSH | MS_SPEED_POPS));
 	assert(loaded.bootconffileindex == 7 && file_size == sizeof(config));
 
 	file_size--;
