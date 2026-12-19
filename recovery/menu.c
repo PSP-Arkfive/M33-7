@@ -8,8 +8,8 @@
 
 #define SELECTBUTTON PSP_CTRL_CROSS
 #define CANCELBUTTON PSP_CTRL_TRIANGLE
-#define FOOTER_ROW 32
-#define STATUS_ROW (FOOTER_ROW - 2)
+#define FOOTER_ROW 31
+#define STATUS_ROW (FOOTER_ROW + 1)
 #define RGB(r, g, b) (0xFF000000 | ((b)<<16) | ((g)<<8) | (r))
 #define printf myDebugScreenPrintf
 #define setTextColor myDebugScreenSetTextColor
@@ -19,7 +19,7 @@
 int doMenu(char* picks[], int count, int selected, char* message, int x, int y) {
 	int done = 0;
 	int first = 0;
-	int visible = STATUS_ROW - y;
+	int visible = FOOTER_ROW - y - 1;
 	while (!done) {
 		SceCtrlData pad;
 		int onepressed = 0;

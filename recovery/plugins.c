@@ -181,7 +181,11 @@ void pluginManager(void)
 		int choice = doMenu(menu_items, count + 1, selected,
 		                    "\nM33 Recovery mode\nPlugins", 2, 7);
 		if (choice <= 0)
+		{
+			myDebugScreenPrintf(" > Back...");
+			sceKernelDelayThread(1000000);
 			return;
+		}
 		selected = choice;
 		int result = saveToggle(&entries[choice - 1]);
 		if (result < 0)

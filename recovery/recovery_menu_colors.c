@@ -39,7 +39,7 @@ void myDebugScreenPrintf(const char *format, ...)
 			colors[frame][item] = color;
 		}
 	}
-	else if (strchr(format, '*') && current_y == 32 && color == 0xFF0000FF)
+	else if (strchr(format, '*') && current_y == 31 && color == 0xFF0000FF)
 	{
 		footers++;
 	}
@@ -86,7 +86,7 @@ int main(void)
 	reset_test(wrap, sizeof(wrap) / sizeof(wrap[0]));
 	result = doMenu(items, 16, 0, "Test", 2, 7);
 	if (result != 15 || frame != 1 || headings != 2 || footers != 2 ||
-	    current_x != 0 || current_y != 30 || mock_error)
+	    current_x != 0 || current_y != 32 || mock_error)
 	{
 		fprintf(stderr, "Configuration menu navigation failed\n");
 		return 1;
@@ -106,7 +106,7 @@ int main(void)
 	if (result != 26 || frame != 1 || rows[0][0] != 7 || rows[0][22] != 29 ||
 	    rows[0][23] != -1 || rows[1][3] != -1 || rows[1][4] != 7 ||
 	    rows[1][26] != 29 || headings != 2 || footers != 2 ||
-	    current_x != 0 || current_y != 30 || mock_error)
+	    current_x != 0 || current_y != 32 || mock_error)
 	{
 		fprintf(stderr, "Long menu scrolling failed\n");
 		return 1;
@@ -114,7 +114,7 @@ int main(void)
 
 	reset_test(cancel, sizeof(cancel) / sizeof(cancel[0]));
 	result = doMenu(items, 8, 0, "Test", 2, 7);
-	if (result != -1 || current_x != 0 || current_y != 30 || mock_error)
+	if (result != -1 || current_x != 0 || current_y != 32 || mock_error)
 	{
 		fprintf(stderr, "Cancel message placement failed\n");
 		return 1;
