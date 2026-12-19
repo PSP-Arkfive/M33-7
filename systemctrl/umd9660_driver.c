@@ -648,7 +648,7 @@ void DoAnyUmd()
 	MAKE_CALL(text_addr + FWOFS(0x1F58, FWOFS555(0x1F58, 0x2534), 0x2534), UmdReadPatched);
 
 	u32 info_offset = FWOFS401(0x6198, FWOFS(0x6A5C, FWOFS555(0x6A5C, 0x79EC), 0x7B80));
-#if _PSP_FW_VERSION == 420
+#if (_PSP_FW_VERSION == 420 || _PSP_FW_VERSION == 421)
 	if (sceKernelGetModel() == 2)
 		info_offset = 0x6A90;
 #endif

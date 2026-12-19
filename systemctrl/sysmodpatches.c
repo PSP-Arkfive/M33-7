@@ -80,10 +80,10 @@ int ApplyMemory()
 {
 	if (ram2 != 0 && (ram2+ram8) <= 52)
 	{
-#if _PSP_FW_VERSION == 401 || _PSP_FW_VERSION == 420
+#if _PSP_FW_VERSION == 401 || (_PSP_FW_VERSION == 420 || _PSP_FW_VERSION == 421)
 		SceModule *sysmem = sceKernelFindModuleByName("sceSystemMemoryManager");
 		u32 partition_offset = 0x3620;
-#if _PSP_FW_VERSION == 420
+#if (_PSP_FW_VERSION == 420 || _PSP_FW_VERSION == 421)
 		if (sceKernelGetModel() == 2)
 			partition_offset = 0x3660;
 #endif
@@ -102,7 +102,7 @@ int ApplyMemory()
 		SysMemPartition *partition;
 		u32 user_size;
 
-#if _PSP_FW_VERSION == 401 || _PSP_FW_VERSION == 420
+#if _PSP_FW_VERSION == 401 || (_PSP_FW_VERSION == 420 || _PSP_FW_VERSION == 421)
 		SysMemPartition *user_partition = GetPartition(PSP_MEMORY_PARTITION_USER);
 		SysMemPartition *partition8 = GetPartition(8);
 		if (!user_partition || !partition8 || !user_partition->data || !partition8->data)
@@ -132,7 +132,7 @@ int ApplyMemory()
 		}
 #endif
 		user_size = (ram2*1024*1024);
-#if _PSP_FW_VERSION == 401 || _PSP_FW_VERSION == 420
+#if _PSP_FW_VERSION == 401 || (_PSP_FW_VERSION == 420 || _PSP_FW_VERSION == 421)
 		partition = user_partition;
 #else
 		partition = GetPartition(PSP_MEMORY_PARTITION_USER);
@@ -140,7 +140,7 @@ int ApplyMemory()
 		partition->size = user_size;
 		partition->data->size = (((user_size >> 8) << 9) | 0xFC);
 
-#if _PSP_FW_VERSION == 401 || _PSP_FW_VERSION == 420
+#if _PSP_FW_VERSION == 401 || (_PSP_FW_VERSION == 420 || _PSP_FW_VERSION == 421)
 		partition = partition8;
 #else
 		partition = GetPartition(8);
@@ -167,7 +167,7 @@ void PatchUmdCache(u32 text_addr)
 		if (sceKernelBootFrom() == PSP_BOOT_MS)
 		{
 			u32 start_offset = FWOFS401(0xAC0, FWOFS(0xB94, FWOFS555(0xD00, 0xDC0), 0xDC0));
-#if _PSP_FW_VERSION == 420
+#if (_PSP_FW_VERSION == 420 || _PSP_FW_VERSION == 421)
 			if (sceKernelGetModel() == 2)
 				start_offset = 0xB58;
 #endif
@@ -262,8 +262,8 @@ int LoadRebootex(u8 *dest, u32 destSize, const u8 *src, void *unk, void *unk2)
 
 void PatchLoadExec(u32 text_addr)
 {
-#if _PSP_FW_VERSION == 401 || _PSP_FW_VERSION == 420
-#if _PSP_FW_VERSION == 420
+#if _PSP_FW_VERSION == 401 || (_PSP_FW_VERSION == 420 || _PSP_FW_VERSION == 421)
+#if (_PSP_FW_VERSION == 420 || _PSP_FW_VERSION == 421)
 	if (sceKernelGetModel() == 2)
 	{
 		MAKE_CALL(text_addr + 0x2768, LoadRebootex);
@@ -558,7 +558,7 @@ void PatchIsofsDriver(u32 text_addr)
 void PatchPower(u32 text_addr)
 {
 	u32 offset = FWOFS401(0xC30, FWOFS(0xCA8, 0xCA8, 0xCE0));
-#if _PSP_FW_VERSION == 420
+#if (_PSP_FW_VERSION == 420 || _PSP_FW_VERSION == 421)
 	if (sceKernelGetModel() == 2)
 		offset = 0xC0C;
 #endif
@@ -570,7 +570,7 @@ void PatchPower(u32 text_addr)
 void PatchWlan(u32 text_addr)
 {
 	u32 offset = FWOFS401(0x25A8, FWOFS(0x25F4, 0x25F4, 0x2678));
-#if _PSP_FW_VERSION == 420
+#if (_PSP_FW_VERSION == 420 || _PSP_FW_VERSION == 421)
 	if (sceKernelGetModel() == 2)
 		offset = 0x25F4;
 #endif
@@ -740,7 +740,7 @@ void OnImposeLoad(u32 text_addr)
 			{
 				u32 charge_start = FWOFS401(0x886C, FWOFS(0x8BA0, 0x8BA0, 0x9094));
 				u32 charge_stop = FWOFS401(0x8874, FWOFS(0x8B90, 0x8B90, 0x908C));
-#if _PSP_FW_VERSION == 420
+#if (_PSP_FW_VERSION == 420 || _PSP_FW_VERSION == 421)
 				if (sceKernelGetModel() == 2)
 				{
 					charge_start = 0x8BA0;

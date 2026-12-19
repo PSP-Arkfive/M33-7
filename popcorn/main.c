@@ -86,7 +86,7 @@ int OnModuleStart(SceModule *mod)
 {
 	if (strcmp(mod->modname, "pops") == 0)
 	{
-#if _PSP_FW_VERSION == 420
+#if (_PSP_FW_VERSION == 420 || _PSP_FW_VERSION == 421)
 		_sw(0x5000FFE3, mod->text_addr + 0xED9C);
 
 		u32 x = _lw(mod->text_addr + 0x16D30);
@@ -270,7 +270,7 @@ int module_start(SceSize args, void *argp)
 	SceModule *mod = sceKernelFindModuleByName("scePops_Manager");
 
 	// Bypass npdrm check
-#if _PSP_FW_VERSION == 420
+#if (_PSP_FW_VERSION == 420 || _PSP_FW_VERSION == 421)
 	// 4.20 has an extra instruction before the error branch.
 	_sw(0, mod->text_addr + 0x158);
 #else
@@ -293,7 +293,7 @@ int module_start(SceSize args, void *argp)
 
 	SetCompiledSdkVersion(0x03090010);
 
-#if _PSP_FW_VERSION == 420
+#if (_PSP_FW_VERSION == 420 || _PSP_FW_VERSION == 421)
 	_sw(0, mod->text_addr + 0x156C);
 	REDIRECT_FUNCTION(mod->text_addr + 0x1688, scePopsManExitVSHKernelPatched);
 	REDIRECT_FUNCTION(mod->text_addr + 0x6A8, OpenEncryptedPatched);

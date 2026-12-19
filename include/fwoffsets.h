@@ -11,7 +11,7 @@
  *   make FW=555TT  5.55 Testing Tool (01g only)
  *
  * FWOFS(v500, v550, v570) expands to the value that matches the selected firmware.
- * FWOFS401(v401, other) selects a 4.01 value, also used as the 4.20 baseline.
+ * FWOFS401(v401, other) selects a 4.01 value, also used as the 4.20/4.21 baseline.
  * The Testing Tool firmwares inherit the offsets of the retail firmware they are based on
  * (5.02 -> 5.00, 5.55 -> 5.50). Sites where the 5.02 Testing Tool module differs use
  * FWOFS502(v500, v550, v502tt, v570) instead.
@@ -19,7 +19,7 @@
  *
  * FW_TESTINGTOOL is the initial value of the testingtool flag (2 = Testing Tool, 0 = detect at runtime).
  */
-#if _PSP_FW_VERSION == 401 || _PSP_FW_VERSION == 420
+#if _PSP_FW_VERSION == 401 || _PSP_FW_VERSION == 420 || _PSP_FW_VERSION == 421
 #define FWOFS401(v401, other) (v401)
 #else
 #define FWOFS401(v401, other) (other)
@@ -40,6 +40,11 @@
 #define FWOFS(v500, v550, v570) (v500)
 #define FWOFS502(v500, v550, v502tt, v570) (v500)
 #define FW_VERSION_STR "4.20"
+#define FW_TESTINGTOOL 0
+#elif _PSP_FW_VERSION == 421
+#define FWOFS(v500, v550, v570) (v500)
+#define FWOFS502(v500, v550, v502tt, v570) (v500)
+#define FW_VERSION_STR "4.21"
 #define FW_TESTINGTOOL 0
 #elif _PSP_FW_VERSION == 500
 #define FWOFS(v500, v550, v570) (v500)
@@ -67,7 +72,7 @@
 #define FW_VERSION_STR "5.55"
 #define FW_TESTINGTOOL 2
 #else
-#error "Unsupported _PSP_FW_VERSION, use FW=401, 420, 500, 550, 570, 502TT or 555TT"
+#error "Unsupported _PSP_FW_VERSION, use FW=401, 420, 421, 500, 550, 570, 502TT or 555TT"
 #endif
 
 #endif

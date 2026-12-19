@@ -10,7 +10,7 @@ tar -C "$root" --exclude=./.git --exclude=./dist -cf - . |
     tar -C "$workdir/source" -xf -
 cd "$workdir/source"
 
-for firmware in 401 420 500 550 570 502TT 555TT; do
+for firmware in 401 420 421 500 550 570 502TT 555TT; do
     pkg=$firmware
     echo "Building M33 for firmware $firmware"
     make clean

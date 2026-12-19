@@ -618,7 +618,7 @@ int sceIoMkdirPatched(const char *dir, SceMode mode)
 	return sceIoMkdir(dir, mode);
 }
 
-#if _PSP_FW_VERSION == 420
+#if (_PSP_FW_VERSION == 420 || _PSP_FW_VERSION == 421)
 #define VSH_IO_420(v420, other) (is_420_03g ? (v420) : (other))
 #else
 #define VSH_IO_420(v420, other) (other)
@@ -628,7 +628,7 @@ void IoPatches()
 {
 	SceModule *mod;
 	u32 text_addr;
-#if _PSP_FW_VERSION == 420
+#if (_PSP_FW_VERSION == 420 || _PSP_FW_VERSION == 421)
 	int is_420_03g = sceKernelGetModel() == 2;
 #endif
 

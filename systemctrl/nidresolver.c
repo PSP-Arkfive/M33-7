@@ -5,7 +5,7 @@
 #include "fwoffsets.h"
 #if _PSP_FW_VERSION == 401
 #include "libraries_401.h"
-#elif _PSP_FW_VERSION == 420
+#elif (_PSP_FW_VERSION == 420 || _PSP_FW_VERSION == 421)
 #include "libraries_420.h"
 #elif _PSP_FW_VERSION == 570
 #include "libraries_570.h"

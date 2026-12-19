@@ -8,7 +8,7 @@ BUILDTOOLS = $(CFWSDK)/build-tools
 
 FLASH0 ?= ./build/flash0
 
-# Target firmware: make FW=401, FW=420, FW=500, FW=550, FW=570 or FW=502TT, FW=555TT
+# Target firmware: make FW=401, FW=420, FW=421, FW=500, FW=550, FW=570 or FW=502TT, FW=555TT
 FW ?= 500
 # Boot configs, flash0 package list and package name suffix, Testing Tool firmwares are 01g only
 BOOTCNF = bootcnf
@@ -27,6 +27,11 @@ BOOTCNF = bootcnf_401
 FLASH0_LIST = flash0_401.txt
 else ifeq ($(FW),420)
 BTCNF_VER = 0x04020010
+NIDMAP_FW = 420
+BOOTCNF = bootcnf_420
+FLASH0_LIST = flash0_420.txt
+else ifeq ($(FW),421)
+BTCNF_VER = 0x04020110
 NIDMAP_FW = 420
 BOOTCNF = bootcnf_420
 FLASH0_LIST = flash0_420.txt
@@ -54,9 +59,10 @@ BOOTCNF = bootcnf_tt
 FLASH0_LIST = flash0_tt.txt
 PKG_NAME = 555TT
 else
-$(error Unsupported FW=$(FW), use FW=401, 420, 500, 550, 570, 502TT or 555TT)
+$(error Unsupported FW=$(FW), use FW=401, 420, 421, 500, 550, 570, 502TT or 555TT)
 endif
-ifneq ($(filter 401 420,$(FW)),)
+BASE_FLASH0_LIST := $(FLASH0_LIST)
+ifneq ($(filter 401 420 421,$(FW)),)
 ifneq ($(strip $(USBDEVICE_PRX)),)
 FLASH0_LIST = dist/flash0_$(FW)_with_usb.txt
 endif
@@ -65,13 +71,13 @@ export FW FW_NUM NIDMAP_FW
 
 all: _prep _btcnf _galaxy _idcanager _march33 _popcorn _satelite _systemctrl _vshctrl _recovery _pkg
 
-ifneq ($(filter 401 420,$(FW)),)
+ifneq ($(filter 401 420 421,$(FW)),)
 ifneq ($(strip $(USBDEVICE_PRX)),)
 _pkg: _usbdevice_4xx
 _usbdevice_4xx: $(USBDEVICE_PRX)
 	mkdir -p dist/flash0/kd
 	cp "$<" dist/flash0/kd/usbdevice.prx
-	cp flash0_$(FW).txt $(FLASH0_LIST)
+	cp $(BASE_FLASH0_LIST) $(FLASH0_LIST)
 	printf '%s\n' '/kd/usbdevice.prx,dist/flash0/kd/usbdevice.prx' >> $(FLASH0_LIST)
 endif
 endif

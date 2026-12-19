@@ -19,7 +19,7 @@ int sctrlKernelSetUserLevel(int level)
 	SceModule *mod = sceKernelFindModuleByName("sceThreadManager");
 	u32 *thstruct;
 
-#if _PSP_FW_VERSION == 401 || _PSP_FW_VERSION == 420
+#if _PSP_FW_VERSION == 401 || (_PSP_FW_VERSION == 420 || _PSP_FW_VERSION == 421)
 	if (!mod || mod->nsegment < 2 || !mod->segmentaddr[1] || mod->segmentsize[1] < 0x18)
 	{
 		pspSdkSetK1(k1);
@@ -49,7 +49,7 @@ int sctrlKernelSetDevkitVersion(int version)
 	int high = version >> 16;
 	int low = version & 0xFFFF;
 
-#if _PSP_FW_VERSION == 401 || _PSP_FW_VERSION == 420
+#if _PSP_FW_VERSION == 401 || (_PSP_FW_VERSION == 420 || _PSP_FW_VERSION == 421)
 	u32 devkit = sctrlHENFindFunction("sceSystemMemoryManager", "SysMemUserForUser", 0x3FC9AE6A);
 	if (!devkit || (_lw(devkit) & 0xFFFF0000) != 0x3C030000 ||
 	    _lw(devkit + 4) != 0x03E00008 ||
@@ -150,7 +150,7 @@ int sctrlKernelLoadExecVSHWithApitype(int apitype, const char *file, struct SceK
 	int k1 = pspSdkSetK1(0);
 	SceModule *mod = sceKernelFindModuleByName("sceLoadExec");
 	u32 offset = FWOFS401(0x1E1C, FWOFS(0x1E58, FWOFS555(0x1F3C, 0x1FA4), (sceKernelGetModel() == 4 ? 0x23F0 : 0x219C)));
-#if _PSP_FW_VERSION == 420
+#if (_PSP_FW_VERSION == 420 || _PSP_FW_VERSION == 421)
 	if (sceKernelGetModel() == 2)
 		offset = 0x1E24;
 #endif
@@ -226,7 +226,7 @@ SceIoDeviceTable *sctrlHENFindDriver(const char *drvname)
 	SceModule *mod = sceKernelFindModuleByName("sceIOFileManager");
 	u32 text_addr = mod->text_addr;
 	u32 offset = FWOFS401(0x27EC, FWOFS(0x2838, 0x2838, 0x2ABC));
-#if _PSP_FW_VERSION == 420
+#if (_PSP_FW_VERSION == 420 || _PSP_FW_VERSION == 421)
 	if (sceKernelGetModel() == 2)
 		offset = 0x2800;
 #endif

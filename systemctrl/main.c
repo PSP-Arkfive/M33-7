@@ -25,6 +25,8 @@ PSP_MODULE_INFO("SystemControl", 0x3007, 2, 1);
 const int module_sdk_version = 0x04000110;
 #elif _PSP_FW_VERSION == 420
 const int module_sdk_version = 0x04020010;
+#elif _PSP_FW_VERSION == 421
+const int module_sdk_version = 0x04020110;
 #else
 const int module_sdk_version = 0x5000010;
 #endif
@@ -763,7 +765,7 @@ static int ApplyPspRelSectionPatched(uint32_t *bases, uint32_t *addresses,
 			addresses, sizes, segments, relocations, count);
 }
 
-#if _PSP_FW_VERSION == 420
+#if (_PSP_FW_VERSION == 420 || _PSP_FW_VERSION == 421)
 #define LOADCORE_420(v420, other) (is_420_03g ? (v420) : (other))
 #else
 #define LOADCORE_420(v420, other) (other)
@@ -773,7 +775,7 @@ void PatchLoadCore()
 {
 	SceModule *mod = sceKernelFindModuleByName("sceLoaderCore");
 	u32 text_addr = mod->text_addr;
-#if _PSP_FW_VERSION == 420
+#if (_PSP_FW_VERSION == 420 || _PSP_FW_VERSION == 421)
 	int is_420_03g = sceKernelGetModel() == 2;
 #endif
 
@@ -834,7 +836,7 @@ void PatchLoadCore()
 
 #undef LOADCORE_420
 
-#if _PSP_FW_VERSION == 420
+#if (_PSP_FW_VERSION == 420 || _PSP_FW_VERSION == 421)
 #define MODULEMGR_420(v420, other) (is_420_03g ? (v420) : (other))
 #else
 #define MODULEMGR_420(v420, other) (other)
@@ -844,7 +846,7 @@ void PatchModuleMgr()
 {
 	SceModule *mod = sceKernelFindModuleByName("sceModuleManager");
 	u32 text_addr = mod->text_addr;
-#if _PSP_FW_VERSION == 420
+#if (_PSP_FW_VERSION == 420 || _PSP_FW_VERSION == 421)
 	int is_420_03g = sceKernelGetModel() == 2;
 #endif
 
@@ -887,7 +889,7 @@ void PatchMemlmd()
 
 	if (sceKernelGetModel() == 0)
 	{
-#if _PSP_FW_VERSION == 401 || _PSP_FW_VERSION == 420
+#if _PSP_FW_VERSION == 401 || (_PSP_FW_VERSION == 420 || _PSP_FW_VERSION == 421)
 		MAKE_CALL(text_addr + 0x10D8, UnsignCheckPatched);
 		MAKE_CALL(text_addr + 0x112C, UnsignCheckPatched);
 		UnsignCheck = (void *)(text_addr + 0xF10);
@@ -980,9 +982,9 @@ void PatchInterruptMgr()
 	SceModule *mod = sceKernelFindModuleByName("sceInterruptManager");
 	u32 text_addr = mod->text_addr;
 
-#if _PSP_FW_VERSION == 401 || _PSP_FW_VERSION == 420
+#if _PSP_FW_VERSION == 401 || (_PSP_FW_VERSION == 420 || _PSP_FW_VERSION == 421)
 	// Allow kernel-mode syscalls and stop kmem protection regeneration.
-#if _PSP_FW_VERSION == 420
+#if (_PSP_FW_VERSION == 420 || _PSP_FW_VERSION == 421)
 	if (sceKernelGetModel() == 2)
 	{
 		_sw(0, text_addr + 0x13A4);
