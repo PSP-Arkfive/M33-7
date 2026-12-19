@@ -1028,7 +1028,6 @@ int module_start(SceSize args, void *argp)
 	sctrlSESetUmdFile(reboot_config->iso_filename);
 	SetConfig((SEConfig *)&saved_config);
 	sctrlSESetBootConfFileIndex(reboot_config->iso_mode);
-
 #if FW_TESTINGTOOL
 	// A Testing Tool build always runs on Testing Tool firmware, never trust the stale rebootex value
 	testingtool = FW_TESTINGTOOL;

@@ -147,7 +147,6 @@ int sceKernelStartModulePatched(SceUID modid, SceSize argsize, void *argp, int *
 				plugindone = 1;
 				int initmode = sceKernelInitKeyConfig();
 				const char *ms_list = NULL;
-				const char *ef_list = NULL;
 
 				if (initmode == PSP_INIT_KEYCONFIG_VSH && !sceKernelFindModuleByName("scePspNpDrm_Driver"))
 				{
@@ -157,17 +156,14 @@ int sceKernelStartModulePatched(SceUID modid, SceSize argsize, void *argp, int *
 				if (initmode == PSP_INIT_KEYCONFIG_VSH && !config.xmbplugins)
 				{
 					ms_list = "ms0:/seplugins/vsh.txt";
-					ef_list = "ef0:/seplugins/vsh.txt";
 				}
 				else if (initmode == PSP_INIT_KEYCONFIG_GAME && !config.gameplugins)
 				{
 					ms_list = "ms0:/seplugins/game.txt";
-					ef_list = "ef0:/seplugins/game.txt";
 				}
 				else if (initmode == PSP_INIT_KEYCONFIG_POPS && !config.popsplugins)
 				{
 					ms_list = "ms0:/seplugins/pops.txt";
-					ef_list = "ef0:/seplugins/pops.txt";
 				}
 				if (!ms_list)
 					goto START_MODULE;
@@ -194,7 +190,7 @@ int sceKernelStartModulePatched(SceUID modid, SceSize argsize, void *argp, int *
 					}
 				}
 
-				if (!ms_status && sceKernelGetModel() != 4)
+				if (!ms_status)
 				{
 					goto START_MODULE;
 				}
@@ -215,8 +211,6 @@ int sceKernelStartModulePatched(SceUID modid, SceSize argsize, void *argp, int *
 				}
 				if (ms_status)
 					loadPluginList(ms_list, plug_buf);
-				if (sceKernelGetModel() == 4)
-					loadPluginList(ef_list, plug_buf);
 			}
 		}
 	}

@@ -189,7 +189,7 @@ static int recovery_thread(SceSize args, void *argp) {
 	char *mainmsg = "\nM33 Recovery mode\nMain menu";
 	char *advitems[] = { "Back", "Advanced configuration ->", "Toggle USB (flash0)", "Toggle USB (flash1)", "Toggle USB (flash2)", "Toggle USB (flash3)", "Format flash1 and reset settings" };
 	char *advmsg = "\nM33 Recovery Mode\nAdvanced";
-	char *conitems[] = { "Back", "", "", "Game folder homebrew", "Autorun program at /PSP/GAME/BOOT/EBOOT.PBP", "", "", "", "", "Use M33 network update", "", "", "", "", "", "", "" };
+	char *conitems[] = { "Back", "", "", "Autorun program at /PSP/GAME/BOOT/EBOOT.PBP", "", "", "", "", "Use M33 network update", "", "", "", "", "", "", "" };
 	char *conmsg = "\nM33 Recovery mode\nConfiguration";
 	char *adconitems[] = { "Back", "Plain modules in UMD/ISO", "" };
 	char *speeditems[] = { "Back", "", "" };
@@ -321,17 +321,17 @@ static int recovery_thread(SceSize args, void *argp) {
 				sprintf(xmbplugins, "XMB plugins (currently: %s)", config.xmbplugins ? "Disabled" : "Enabled");
 				sprintf(gameplugins, "GAME plugins (currently: %s)", config.gameplugins ? "Disabled" : "Enabled");
 				sprintf(popsplugins, "POPS plugins (currently: %s)", config.popsplugins ? "Disabled" : "Enabled");
-				conitems[5] = noumd;
-				conitems[6] = region;
-				conitems[7] = vshmenu;
-				conitems[8] = usbdevice;
-				conitems[10] = pictures;
-				conitems[11] = charge;
-				conitems[12] = xmbplugins;
-				conitems[13] = gameplugins;
-				conitems[14] = popsplugins;
-				conitems[15] = version;
-				conitems[16] = ms_speed;
+				conitems[4] = noumd;
+				conitems[5] = region;
+				conitems[6] = vshmenu;
+				conitems[7] = usbdevice;
+				conitems[9] = pictures;
+				conitems[10] = charge;
+				conitems[11] = xmbplugins;
+				conitems[12] = gameplugins;
+				conitems[13] = popsplugins;
+				conitems[14] = version;
+				conitems[15] = ms_speed;
 
 				result = doMenu(conitems, sizeof(conitems)/sizeof(conitems[0]), oldselection, conmsg, 2, 7);
 				
@@ -350,7 +350,7 @@ static int recovery_thread(SceSize args, void *argp) {
 					printf(" > Hide corrupt icons: %s", (config.hidecorrupt) ? "Enabled" : "Disabled"); 
 					delay(1100000); 
 				}
-				else if (result == 5)
+				else if (result == 4)
 				{
 					if (config.umdmode == MODE_UMD)
 						config.umdmode = MODE_MARCH33;
@@ -364,7 +364,7 @@ static int recovery_thread(SceSize args, void *argp) {
 					printf(" > UMD ISO mode: %s", umd_modes[config.umdmode]);
 					delay(1100000);
 				}
-				else if (result == 6)
+				else if (result == 5)
 				{
 					if (config.fakeregion < 0 || config.fakeregion >= 13)
 						config.fakeregion = 0;
@@ -373,45 +373,45 @@ static int recovery_thread(SceSize args, void *argp) {
 					configchanged = 1;
 					delay(300000);
 				}
-				else if (result == 7)
+				else if (result == 6)
 				{
 					config.novshmenu = !config.novshmenu;
 					configchanged = 1;
 				}
-				else if (result == 8)
+				else if (result == 7)
 				{
 					config.usbdevice = config.usbdevice >= 0 && config.usbdevice < 5 ? config.usbdevice + 1 : 0;
 					configchanged = 1;
 				}
-				else if (result == 10)
+				else if (result == 9)
 				{
 					config.hidepics = !config.hidepics;
 					configchanged = 1;
 				}
-				else if (result == 11)
+				else if (result == 10)
 				{
 					config.usbcharge = !config.usbcharge;
 					configchanged = 1;
 				}
-				else if (result >= 12 && result <= 14)
+				else if (result >= 11 && result <= 13)
 				{
-					int *setting = result == 12 ? &config.xmbplugins :
-					               result == 13 ? &config.gameplugins : &config.popsplugins;
+					int *setting = result == 11 ? &config.xmbplugins :
+					               result == 12 ? &config.gameplugins : &config.popsplugins;
 					*setting = !*setting;
 					configchanged = 1;
 				}
-				else if (result == 15)
+				else if (result == 14)
 				{
 					config.versiontxt = !config.versiontxt;
 					configchanged = 1;
 				}
-				else if (result == 16)
+				else if (result == 15)
 				{
 					int index = ms_speed_index(config.fastms);
 					config.fastms = ms_speed_values[(index + 1) % (sizeof(ms_speed_values) / sizeof(ms_speed_values[0]))];
 					configchanged = 1;
 				}
-				else if (result == 3 || result == 4 || result == 9)
+				else if (result == 3 || result == 8)
 				{
 					not_implemented();
 				}

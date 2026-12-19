@@ -6,6 +6,8 @@
 #include "mydebug.h"
 
 int doMenu(char *picks[], int count, int selected, char *message, int x, int y);
+int doMenuWithGap(char *picks[], int count, int selected, char *message,
+                  int x, int y, int gap_after);
 
 static u32 color;
 static int current_x, current_y, frame, samples, input_count, mock_error;
@@ -20,7 +22,7 @@ void myDebugScreenPrintf(const char *format, ...)
 {
 	va_list args;
 	const char *text;
-	int item;
+	int item = -1;
 
 	va_start(args, format);
 	if (strcmp(format, " %s") == 0)
@@ -33,7 +35,13 @@ void myDebugScreenPrintf(const char *format, ...)
 	else if (strcmp(format, " %-64s\n") == 0)
 	{
 		text = va_arg(args, const char *);
-		if (sscanf(text, "Item%d", &item) == 1 && frame >= 0 && frame < 2 && item >= 0 && item < 27)
+		if (strcmp(text, "Back") == 0)
+		{
+			item = 0;
+		}
+		if (((item == 0 && strcmp(text, "Back") == 0) ||
+		     sscanf(text, "Item%d", &item) == 1) &&
+		    frame >= 0 && frame < 2 && item >= 0 && item < 27)
 		{
 			rows[frame][item] = current_y;
 			colors[frame][item] = color;
@@ -117,6 +125,16 @@ int main(void)
 	if (result != -1 || current_x != 0 || current_y != 32 || mock_error)
 	{
 		fprintf(stderr, "Cancel message placement failed\n");
+		return 1;
+	}
+
+	reset_test(cancel, sizeof(cancel) / sizeof(cancel[0]));
+	items[0] = (char *)"Back";
+	result = doMenu(items, 8, 0, "Test", 2, 7);
+	if (result != -1 || rows[0][0] != 7 || rows[0][1] != 9 ||
+	    rows[0][7] != 15 || current_x != 0 || current_y != 32 || mock_error)
+	{
+		fprintf(stderr, "Plugin gap placement failed\n");
 		return 1;
 	}
 	return 0;

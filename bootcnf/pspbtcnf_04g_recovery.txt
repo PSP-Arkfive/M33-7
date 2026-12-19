@@ -35,6 +35,8 @@ $/kd/isofs.prx VGU
 $/kd/msstor.prx VGUPD
 $/kd/codepage.prx VGUPD
 $/kd/fatms.prx VGUPD
+$/kd/wlan.prx VGUD
+$/kd/wlanfirm_04g.prx VGUD
 $/kd/registry.prx VGUPD
 $/kd/chkreg.prx VUP
 $/kd/mesg_led_04g.prx VGUPD

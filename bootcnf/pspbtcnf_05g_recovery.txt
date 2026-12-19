@@ -33,6 +33,8 @@ $/kd/msstor.prx VGUPD
 $/kd/codepage.prx VGUPD
 $/kd/msemu.prx GPD
 $/kd/fatmsef.prx VGUPD
+$/kd/wlan.prx VGUD
+$/kd/wlanfirm_05g.prx VGUD
 $/kd/registry.prx VGUPD
 $/kd/chkreg.prx VUP
 $/kd/mesg_led_05g.prx VGUPD

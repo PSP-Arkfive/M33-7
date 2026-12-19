@@ -9,5 +9,7 @@
 #define INCLUDED_MENU
 
 int doMenu(char* picks[], int count, int selected, char* message, int x, int y);
+int doMenuWithGap(char* picks[], int count, int selected, char* message,
+                  int x, int y, int after);
 
 #endif

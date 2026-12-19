@@ -28,10 +28,7 @@ typedef struct {
 static PluginFile files[] = {
 	{ .path = "ms0:/seplugins/vsh.txt", .mode = "VSH" },
 	{ .path = "ms0:/seplugins/game.txt", .mode = "GAME" },
-	{ .path = "ms0:/seplugins/pops.txt", .mode = "POPS" },
-	{ .path = "ef0:/seplugins/vsh.txt", .mode = "VSH" },
-	{ .path = "ef0:/seplugins/game.txt", .mode = "GAME" },
-	{ .path = "ef0:/seplugins/pops.txt", .mode = "POPS" }
+	{ .path = "ms0:/seplugins/pops.txt", .mode = "POPS" }
 };
 static PluginEntry entries[MAX_PLUGINS];
 static char *menu_items[MAX_PLUGINS + 1];
@@ -67,9 +64,8 @@ static int loadLists(void)
 	error_file = "PSP model";
 	if (model < 0)
 		return model;
-	int file_count = model == 4 ? 6 : 3;
 	menu_items[0] = "Back";
-	for (int i = 0; i < file_count; i++)
+	for (int i = 0; i < 3; i++)
 	{
 		PluginFile *file = &files[i];
 		int result = readList(file->path, file->data, &file->size);
@@ -94,15 +90,9 @@ static int loadLists(void)
 			entry->file = i;
 			entry->line = line;
 			int name_length = line.path_start + line.path_length - name;
-			if (model == 4)
-				snprintf(entry->label, sizeof(entry->label), "%.*s [%s/%s] (%s)",
-				         name_length < 30 ? name_length : 30, file->data + name,
-				         file->mode, i < 3 ? "ms0" : "ef0",
-				         line.enabled ? "Enabled" : "Disabled");
-			else
-				snprintf(entry->label, sizeof(entry->label), "%.*s [%s] (%s)",
-				         name_length < 30 ? name_length : 30, file->data + name,
-				         file->mode, line.enabled ? "Enabled" : "Disabled");
+			snprintf(entry->label, sizeof(entry->label), "%.*s [%s] (%s)",
+			         name_length < 30 ? name_length : 30, file->data + name,
+			         file->mode, line.enabled ? "Enabled" : "Disabled");
 			menu_items[++count] = entry->label;
 		}
 	}

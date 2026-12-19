@@ -34,6 +34,8 @@ $/kd/umd9660.prx VGU
 $/kd/isofs.prx VGU
 $/kd/msstor.prx VGUPD
 $/kd/fatms.prx VGUPD
+$/kd/wlan.prx VGUPD
+$/kd/wlanfirm_02g.prx VGUPD
 $/kd/registry.prx VGUPD
 $/kd/chkreg.prx VUP
 $/kd/mesg_led_02g.prx VGUPD

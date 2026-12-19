@@ -4,6 +4,7 @@
  * 	based on menu example by danzel	 *
  *****************************************/
 #include <pspctrl.h>
+#include <string.h>
 #include "mydebug.h"
 
 #define SELECTBUTTON PSP_CTRL_CROSS
@@ -16,10 +17,15 @@
 #define setXY myDebugScreenSetXY
 #define clearScreen myDebugScreenClear
 
-int doMenu(char* picks[], int count, int selected, char* message, int x, int y) {
+static int menuRow(int first, int index, int y, int gap_after)
+{
+	return y + index - first + (gap_after >= first && index > gap_after);
+}
+
+int doMenuWithGap(char* picks[], int count, int selected, char* message,
+                  int x, int y, int gap_after) {
 	int done = 0;
 	int first = 0;
-	int visible = FOOTER_ROW - y - 1;
 	while (!done) {
 		SceCtrlData pad;
 		int onepressed = 0;
@@ -34,12 +40,14 @@ int doMenu(char* picks[], int count, int selected, char* message, int x, int y) 
 
 		if (selected < first)
 			first = selected;
-		else if (selected >= first + visible)
-			first = selected - visible + 1;
+		else
+			while (menuRow(first, selected, y, gap_after) >= FOOTER_ROW - 1)
+				first++;
 
-		for(i=0;i<visible && first+i<count;i++) {
+		for(i=0; first+i<count &&
+		         menuRow(first, first+i, y, gap_after) < FOOTER_ROW-1; i++) {
 			int index = first + i;
-			setXY(x, y+i);
+			setXY(x, menuRow(first, index, y, gap_after));
 			if(picks[index] == 0) break;
 			if(selected == index) {
 				setTextColor(RGB(255, 0, 0));
@@ -74,4 +82,10 @@ int doMenu(char* picks[], int count, int selected, char* message, int x, int y) 
 	}
 	setXY(0, STATUS_ROW);
 	return selected;
+}
+
+int doMenu(char* picks[], int count, int selected, char* message, int x, int y)
+{
+	int gap_after = count > 0 && picks[0] && strcmp(picks[0], "Back") == 0 ? 0 : -1;
+	return doMenuWithGap(picks, count, selected, message, x, y, gap_after);
 }
