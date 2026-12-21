@@ -1,4 +1,4 @@
-name: M33-7
+name: M33-8
 on:
   push:
     branches:
@@ -58,13 +58,13 @@ jobs:
       - name: Compress
         run: |
           cd dist
-          zip -r ../M33-7.zip .
+          zip -r ../M33-8.zip .
 
       - name: Upload
         uses: actions/upload-artifact@v4
         with:
           name: m33-release
-          path: M33-7.zip
+          path: M33-8.zip
   release:
     needs: build
     runs-on: ubuntu-latest
@@ -79,7 +79,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: latest
-          name: M33-7 Release
-          files: M33-7.zip
+          name: M33-8 Release
+          files: M33-8.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
