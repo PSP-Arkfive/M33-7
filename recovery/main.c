@@ -189,7 +189,7 @@ static int recovery_thread(SceSize args, void *argp) {
 	char *mainmsg = "\nM33 Recovery mode\nMain menu";
 	char *advitems[] = { "Back", "Advanced configuration ->", "Toggle USB (flash0)", "Toggle USB (flash1)", "Toggle USB (flash2)", "Toggle USB (flash3)", "Format flash1 and reset settings" };
 	char *advmsg = "\nM33 Recovery Mode\nAdvanced";
-	char *conitems[] = { "Back", "", "", "Autorun program at /PSP/GAME/BOOT/EBOOT.PBP", "", "", "", "", "Use M33 network update", "", "", "", "", "", "", "" };
+	char *conitems[] = { "Back", "", "", "Autorun program at /PSP/GAME/BOOT/EBOOT.PBP", "", "", "", "", "", "", "", "", "", "", "" };
 	char *conmsg = "\nM33 Recovery mode\nConfiguration";
 	char *adconitems[] = { "Back", "Plain modules in UMD/ISO", "" };
 	char *speeditems[] = { "Back", "", "" };
@@ -325,13 +325,13 @@ static int recovery_thread(SceSize args, void *argp) {
 				conitems[5] = region;
 				conitems[6] = vshmenu;
 				conitems[7] = usbdevice;
-				conitems[9] = pictures;
-				conitems[10] = charge;
-				conitems[11] = xmbplugins;
-				conitems[12] = gameplugins;
-				conitems[13] = popsplugins;
-				conitems[14] = version;
-				conitems[15] = ms_speed;
+				conitems[8] = pictures;
+				conitems[9] = charge;
+				conitems[10] = xmbplugins;
+				conitems[11] = gameplugins;
+				conitems[12] = popsplugins;
+				conitems[13] = version;
+				conitems[14] = ms_speed;
 
 				result = doMenu(conitems, sizeof(conitems)/sizeof(conitems[0]), oldselection, conmsg, 2, 7);
 				
@@ -383,35 +383,35 @@ static int recovery_thread(SceSize args, void *argp) {
 					config.usbdevice = config.usbdevice >= 0 && config.usbdevice < 5 ? config.usbdevice + 1 : 0;
 					configchanged = 1;
 				}
-				else if (result == 9)
+				else if (result == 8)
 				{
 					config.hidepics = !config.hidepics;
 					configchanged = 1;
 				}
-				else if (result == 10)
+				else if (result == 9)
 				{
 					config.usbcharge = !config.usbcharge;
 					configchanged = 1;
 				}
-				else if (result >= 11 && result <= 13)
+				else if (result >= 10 && result <= 12)
 				{
-					int *setting = result == 11 ? &config.xmbplugins :
-					               result == 12 ? &config.gameplugins : &config.popsplugins;
+					int *setting = result == 10 ? &config.xmbplugins :
+					               result == 11 ? &config.gameplugins : &config.popsplugins;
 					*setting = !*setting;
 					configchanged = 1;
 				}
-				else if (result == 14)
+				else if (result == 13)
 				{
 					config.versiontxt = !config.versiontxt;
 					configchanged = 1;
 				}
-				else if (result == 15)
+				else if (result == 14)
 				{
 					int index = ms_speed_index(config.fastms);
 					config.fastms = ms_speed_values[(index + 1) % (sizeof(ms_speed_values) / sizeof(ms_speed_values[0]))];
 					configchanged = 1;
 				}
-				else if (result == 3 || result == 8)
+				else if (result == 3)
 				{
 					not_implemented();
 				}

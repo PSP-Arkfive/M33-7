@@ -7,6 +7,7 @@
  *   make FW=500  retail 5.00
  *   make FW=550  retail 5.50
  *   make FW=570  retail 5.70 (04g/05g)
+ *   make FW=401TT  4.01 Testing Tool (01g only)
  *   make FW=502TT  5.02 Testing Tool (01g only)
  *   make FW=555TT  5.55 Testing Tool (01g only)
  *
@@ -35,7 +36,11 @@
 #define FWOFS(v500, v550, v570) (v500)
 #define FWOFS502(v500, v550, v502tt, v570) (v500)
 #define FW_VERSION_STR "4.01"
+#if defined(FW_TT)
+#define FW_TESTINGTOOL 2
+#else
 #define FW_TESTINGTOOL 0
+#endif
 #elif _PSP_FW_VERSION == 420
 #define FWOFS(v500, v550, v570) (v500)
 #define FWOFS502(v500, v550, v502tt, v570) (v500)

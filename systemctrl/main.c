@@ -890,6 +890,17 @@ void PatchMemlmd()
 	if (sceKernelGetModel() == 0)
 	{
 #if _PSP_FW_VERSION == 401 || (_PSP_FW_VERSION == 420 || _PSP_FW_VERSION == 421)
+#if _PSP_FW_VERSION == 401 && defined(FW_TT)
+		MAKE_CALL(text_addr + 0x10C4, UnsignCheckPatched);
+		MAKE_CALL(text_addr + 0x1118, UnsignCheckPatched);
+		UnsignCheck = (void *)(text_addr + 0xEFC);
+
+		MAKE_CALL(text_addr + 0xDFC, KDecryptPatched);
+		MAKE_CALL(text_addr + 0xE60, KDecryptPatched);
+		KDecrypt = (void *)(text_addr + 0x134);
+
+		SetKeys = (void *)(text_addr + 0x1144);
+#else
 		MAKE_CALL(text_addr + 0x10D8, UnsignCheckPatched);
 		MAKE_CALL(text_addr + 0x112C, UnsignCheckPatched);
 		UnsignCheck = (void *)(text_addr + 0xF10);
@@ -899,6 +910,7 @@ void PatchMemlmd()
 		KDecrypt = (void *)(text_addr + 0x134);
 
 		SetKeys = (void *)(text_addr + 0x1158);
+#endif
 #else
 		MAKE_CALL(text_addr + FWOFS502(0x10D8, FWOFS555(0x10D8, 0x10C4), 0x10C4, 0x1170), UnsignCheckPatched);
 		MAKE_CALL(text_addr + FWOFS502(0x112C, FWOFS555(0x112C, 0x1118), 0x1118, 0x11C4), UnsignCheckPatched);

@@ -474,8 +474,13 @@ void PatchVshMain(u32 text_addr)
 {
 	// Allow old sfo's.
 #if _PSP_FW_VERSION == 401 || (_PSP_FW_VERSION == 420 || _PSP_FW_VERSION == 421)
+#if _PSP_FW_VERSION == 401 && defined(FW_TT)
+	_sw(NOP, text_addr + 0xEED8);
+	_sw(NOP, text_addr + 0xEEE0);
+#else
 	_sw(NOP, text_addr + VSH_420(0xEAC0, 0xE518));
 	_sw(NOP, text_addr + VSH_420(0xEAC8, 0xE520));
+#endif
 	// The later firmware's additional 512-byte read check is absent here.
 #else
 	if (sctrlHENIsTestingTool())
@@ -555,7 +560,11 @@ wchar_t verinfo_tt[] = L"" FW_VERSION_STR " TestingTool M33  ";
 void PatchSysconfPlugin(u32 text_addr)
 {
 	int version = sctrlSEGetVersion() & 0xF;
+#if _PSP_FW_VERSION == 401 && defined(FW_TT)
+	int tt = 1;
+#else
 	int tt = FWOFS401(0, sctrlHENIsTestingTool());
+#endif
 	wchar_t *info = tt ? verinfo_tt : verinfo;
 
 	if (version)
@@ -565,9 +574,15 @@ void PatchSysconfPlugin(u32 text_addr)
 	}
 
 	// Testing Tool sysconf has the version string and its reference at different offsets (5.02 TT)
+#if _PSP_FW_VERSION == 401 && defined(FW_TT)
+	u32 version_text = text_addr + 0x241E4;
+	u32 lui_ofs = 0x16018;
+	u32 ori_ofs = 0x1601C;
+#else
 	u32 version_text = text_addr + VSH_420(0x20E94, FWOFS401(0x20F18, (tt ? FWOFS555(0x24D0C, 0x24660) : FWOFS(0x23DE0, 0x235D4, 0x29458))));
 	u32 lui_ofs = VSH_420(0x13DE4, FWOFS401(0x141F0, (tt ? FWOFS555(0x16EB4, 0x16E9C) : FWOFS(0x15EE0, 0x15D74, 0x18508))));
 	u32 ori_ofs = VSH_420(0x13DE8, FWOFS401(0x141F4, (tt ? FWOFS555(0x16EB8, 0x16EA0) : FWOFS(0x15EE4, 0x15D78, 0x1850C))));
+#endif
 
 	// lui v0, addrhigh
 	_sw(0x3c020000 | (version_text >> 16), text_addr + lui_ofs);
@@ -618,6 +633,16 @@ void PatchMsVideoMainPlugin(u32 text_addr)
 void PatchGamePlugin(u32 text_addr)
 {
 #if _PSP_FW_VERSION == 401 || (_PSP_FW_VERSION == 420 || _PSP_FW_VERSION == 421)
+#if _PSP_FW_VERSION == 401 && defined(FW_TT)
+	_sw(0x03e00008, text_addr + 0x13764);
+	_sw(0x00001021, text_addr + 0x13768);
+
+	if (config.hidepics)
+	{
+		_sw(0x00601021, text_addr + 0x11770);
+		_sw(0x00601021, text_addr + 0x1177C);
+	}
+#else
 	_sw(0x03e00008, text_addr + VSH_420(0x11524, 0x11588));
 	_sw(0x00001021, text_addr + VSH_420(0x11528, 0x1158C));
 
@@ -626,6 +651,7 @@ void PatchGamePlugin(u32 text_addr)
 		_sw(0x00601021, text_addr + VSH_420(0xF594, 0xF5F8));
 		_sw(0x00601021, text_addr + VSH_420(0xF5A0, 0xF604));
 	}
+#endif
 #else
 	if (sctrlHENIsTestingTool())
 	{
