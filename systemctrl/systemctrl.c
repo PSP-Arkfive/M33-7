@@ -86,6 +86,11 @@ int sctrlHENGetVersion()
 	return 0x00001000;
 }
 
+int sctrlHENGetVersionTool()
+{
+	return 0xDE000008;
+}
+
 int sctrlSEGetVersion()
 {
 	return 0x00020007;

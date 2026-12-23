@@ -854,7 +854,7 @@ void PatchModuleMgr()
 	MAKE_JUMP(text_addr + MODULEMGR_420(0x8014, FWOFS401(0x8070, FWOFS(0x8024, FWOFS555(0x8328, 0x8478), 0x8038))), sceKernelCheckExecFilePatched);
 
 	/* NoDeviceCheckPatch  */
-	_sw(0, text_addr + 0x760); // sceKernelLoadModule (User)
+	_sw(0, text_addr + FWOFS555(0x760, 0x764)); // sceKernelLoadModule (User)
 	_sw(0x24020000, text_addr + FWOFS401(0x7BC, FWOFS(0x7BC, FWOFS555(0x7BC, 0x7C0), 0x7C0))); // sceKernelLoadModule (User)
 
 	_sw(0, text_addr + FWOFS401(0x2BE4, FWOFS(0x2BE4, FWOFS555(0x2DEC, 0x2E2C), 0x2CA0))); // sceKernelLoadModuleVSH
